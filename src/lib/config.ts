@@ -5,12 +5,15 @@ export type Kind = 'recaptcha' | 'text' | 'geetest' | 'awswaf' | 'hcaptcha' | 't
   | 'presshold' | 'datadome'
   // 0.3.0: every family Browsa's engine solves, each with its own switch (listed per browser once measured)
   | 'rcaudio' | 'gt4match' | 'gt4gobang' | 'gt4icon' | 'gt4nine' | 'gt4svg' | 'tcslide' | 'tcclick' | 'ydslide'
-  | 'ydinference' | 'ydicon' | 'dxrotate' | 'mtcaptcha' | 'cutcaptcha' | 'cybersiara';
+  | 'ydinference' | 'ydicon' | 'dxrotate' | 'mtcaptcha' | 'cutcaptcha' | 'cybersiara'
+  // 0.4.0: captchas with no provider of their own, solved only when the person right-clicks them ("solve this")
+  | 'gclick' | 'gslider' | 'gaudio' | 'gquestion';
 
 export interface KindInfo {
   name: string;
   credits: boolean;        // a solve calls Browsa's API (and is billed); false: solved in the page alone, free
   trusted?: boolean;       // needs "Trusted input" (real pointer events through the browser's debugger)
+  manual?: boolean;        // never found by itself: only the person's right-click ("solve this captcha") starts it
 }
 
 export const KIND_INFO: Record<Kind, KindInfo> = {
@@ -39,6 +42,10 @@ export const KIND_INFO: Record<Kind, KindInfo> = {
   mtcaptcha: { name: 'MTCaptcha', credits: true },
   cutcaptcha: { name: 'Cutcaptcha', credits: true, trusted: true },   // its check takes only real input (22 Nov: DOM events never got past the box)
   cybersiara: { name: 'CyberSiARA', credits: true },
+  gclick: { name: 'Click in order', credits: true, manual: true },
+  gslider: { name: 'Slider puzzle', credits: true, manual: true },
+  gaudio: { name: 'Audio digits', credits: true, manual: true },
+  gquestion: { name: 'Question in words', credits: true, manual: true },
 };
 export const KINDS = Object.keys(KIND_INFO) as Kind[];
 
@@ -95,10 +102,15 @@ export const IS_FIREFOX = TARGET === 'firefox';
 // 5 there. Not in Firefox: reCAPTCHA and AWS WAF (0.2.0: under the bar / no puzzle shown), and with them the audio
 // fallback; GeeTest v4's other puzzles (0 of 5); Tencent (its demo never opened the puzzle in Firefox);
 // Cutcaptcha (needs Trusted input, which Firefox does not have).
+//
+// 0.4.0 (9 Dec 2026): the right-click kinds (never started by themselves) have their own bar, at least 8 of 10 on
+// Browsa's own lab pages (captcha-check.browsa.io/lab, whose server knows the answer). Chrome headless: the slider
+// passed 10 of 10 (SliderGapTask, no model), click in order 10 of 10 and audio digits 9 of 10 (the live service).
+// Question in words has no lab page, so it was not measured and stays off. Firefox: not checked yet.
 const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
   'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate',
-  'mtcaptcha', 'cutcaptcha'];
-const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg',
+  'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio'];
+const NOT_YET_IN_FIREFOX: Kind[] = ['gslider', 'gclick', 'gaudio', 'recaptcha', 'awswaf', 'rcaudio', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg',
   'tcslide', 'tcclick', 'cutcaptcha'];
 
 // Types shown in the panel and named in the store texts. A type joins this list only after it passed (see above);
@@ -213,7 +225,7 @@ export function gate(c: Config, kind: Kind, host: string): string {
   if (!c.apiKey) return 'no_key';
   if (hostSkipped(host, c.skip)) return 'site_off';
   if (c.siteMode === 'allow' && !hostIn(host, c.only)) return 'site_not_listed';
-  if (!c.types[kind]) return listed(kind) ? 'type_off' : 'unsupported';
+  if (!c.types[kind]) return listed(kind) ? 'type_off' : KIND_INFO[kind].manual ? 'experimental_off' : 'unsupported';
   if (KIND_INFO[kind].trusted && (IS_FIREFOX || !c.trustedInput)) return IS_FIREFOX ? 'no_trusted' : 'needs_trusted';
   return '';
 }

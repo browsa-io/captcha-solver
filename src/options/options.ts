@@ -1,6 +1,7 @@
 // The settings page: everything the panel has no room for. Each control saves as it changes.
 import { type ButtonPos, type Config, type Kind, KINDS, KIND_INFO, IS_FIREFOX, apiBaseProblem, exported, imported, listed, load, save } from '../lib/config';
 import { localize, t, type MsgKey } from '../lib/i18n';
+import { tagLinks } from '../lib/source';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 let cfg: Config;
@@ -39,7 +40,7 @@ function typeRow(k: Kind): HTMLTableRowElement {
     td.append(i);
     return td;
   };
-  const note = na ? t('t_no_trusted_firefox') : KIND_INFO[k].trusted ? t('cost_free_trusted') : KIND_INFO[k].credits ? t('cost_credits') : t('cost_in_page');
+  const note = na ? t('t_no_trusted_firefox') : KIND_INFO[k].manual ? t('cost_right_click') : KIND_INFO[k].trusted ? t('cost_free_trusted') : KIND_INFO[k].credits ? t('cost_credits') : t('cost_in_page');
   tr.append(name, box('types', 'l_solve_type'), box('autoTypes', 'l_auto_type'), el('td', 'note', note));
   return tr;
 }
@@ -52,8 +53,9 @@ function render() {
     tr.querySelectorAll<HTMLInputElement>('input').forEach((i) => {
       const field = i.dataset.field as 'types' | 'autoTypes';
       i.checked = !!cfg[field][k] && !(IS_FIREFOX && KIND_INFO[k].trusted);
-      // "by itself" means nothing for a type that is not solved at all
-      if (field === 'autoTypes' && !(IS_FIREFOX && KIND_INFO[k].trusted)) i.disabled = !cfg.types[k];
+      // "by itself" means nothing for a type that is not solved at all, or that only a right-click starts
+      if (field === 'autoTypes' && !(IS_FIREFOX && KIND_INFO[k].trusted)) i.disabled = !cfg.types[k] || !!KIND_INFO[k].manual;
+      if (field === 'autoTypes' && KIND_INFO[k].manual) i.checked = false;
     });
   }
   const set = (id: string, v: string) => { const e = $<HTMLInputElement>(id); if (document.activeElement !== e) e.value = v; };
@@ -94,6 +96,7 @@ function render() {
 
 async function main() {
   localize();
+  tagLinks(document, 'options');                     // the footer's Help link
   document.title = t('options_title');
   cfg = await load();
   $('version').textContent = 'v' + chrome.runtime.getManifest().version;

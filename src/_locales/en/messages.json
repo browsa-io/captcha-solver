@@ -17,6 +17,9 @@
   "menu_mark_input": {
     "message": "Browsa Solver: the answer goes in this field"
   },
+  "menu_solve_this": {
+    "message": "Browsa Solver: solve this captcha"
+  },
   "captcha": {
     "message": "Captcha"
   },
@@ -46,6 +49,9 @@
   },
   "a_get_key": {
     "message": "Get a free key"
+  },
+  "a_create_account": {
+    "message": "Create a free account"
   },
   "a_have_key": {
     "message": "I have a key"
@@ -102,7 +108,7 @@
     "message": "The solver is off. Nothing is solved."
   },
   "onboard": {
-    "message": "Solving needs a Browsa API key. A new account gets free solves to try it, with no card."
+    "message": "25 free solves, no card. Then paste your API key here."
   },
   "l_api_key": {
     "message": "Browsa API key"
@@ -160,6 +166,9 @@
   },
   "typed_note": {
     "message": "Typed into the field. The site checks it when you send the form."
+  },
+  "done_note": {
+    "message": "Done on the page. The site checks it when you send the form."
   },
   "cost_charged": {
     "message": "$1."
@@ -226,6 +235,9 @@
   },
   "r_unsupported": {
     "message": "This captcha type isn't supported yet"
+  },
+  "r_experimental_off": {
+    "message": "$1 is experimental and off. Switch it on in Options, under \"Not ready yet\"."
   },
   "r_type_off_service": {
     "message": "Browsa's service does not solve this type right now."
@@ -436,6 +448,9 @@
   },
   "cost_credits": {
     "message": "Credits per answer; a puzzle can take several"
+  },
+  "cost_right_click": {
+    "message": "Credits per answer; only when you right-click it and choose \"solve this captcha\""
   },
   "cost_in_page": {
     "message": "Free: solved in the page"

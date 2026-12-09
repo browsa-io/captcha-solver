@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ANSWER, MARK, startApi, startProxy, startSite } from './servers.mjs';
 import { sleep, start } from './browsers.mjs';
+import { TAGGED, VERSION } from '../links.mjs';
 
 const BROWSER = process.env.BROWSER === 'firefox' ? 'firefox' : 'chrome';
 const SHOTS = process.env.SHOTS || '';
@@ -63,6 +64,11 @@ test(`${BROWSER}: first run, from install to a solved captcha the site accepts, 
     for (let i = 0; i < 40 && !proxy.seen.some((r) => r.host === 'browsa.io'); i++) await sleep(250);
     assert.equal(proxy.seen.filter((r) => r.host === 'browsa.io' && r.method === 'CONNECT').length >= 1, true, 'the welcome page opens on install');
     assert.equal((await d.pages()).length, 2, 'one new tab, the welcome page');
+    // (the test network refuses browsa.io, so the tab shows an error page: its address is read through the tabs API)
+    const welcome = TAGGED('https://browsa.io/extension?from=install', 'welcome');
+    await d.goto(d.ext('options.html'));
+    const tabUrls = await d.js(async () => (await chrome.tabs.query({})).map((x) => x.pendingUrl || x.url || ''));
+    assert.ok(tabUrls.includes(welcome), `the welcome tab says it came from the extension (tabs: ${tabUrls.join(', ')})`);
 
     // no key: a captcha page costs nothing and sends nothing; the panel says what to do
     await open(d, 'a.test');
@@ -72,8 +78,12 @@ test(`${BROWSER}: first run, from install to a solved captcha the site accepts, 
     await d.goto(d.ext('popup.html'));
     await sleep(500);
     assert.equal(await d.js(() => document.getElementById('onboard').hidden), false);
-    assert.match(await d.text('#onboard'), /Get a free key/);
-    assert.equal(await d.js(() => document.getElementById('getKey').href), 'https://app.browsa.io/signup');
+    // first run leads with the account (the free solves, no card), the key field second
+    assert.match(await d.text('#onboard'), /^Create a free account\s*25 free solves, no card\..*I have a key$/);
+    assert.equal(await d.js(() => document.getElementById('getKey').href), TAGGED('https://app.browsa.io/signup', 'popup'));
+    assert.equal(await d.js(() => document.querySelector('#onboard a, #onboard button')?.id), 'getKey', 'the account link comes first');
+    assert.equal(await d.js(() => document.querySelector('.foot a[href*="browsa.io"]').href), TAGGED('https://browsa.io/extension', 'popup'));
+    assert.equal(await d.js(() => new URL(document.querySelector('#log li a').href).searchParams.get('utm_medium')), 'error');
     assert.equal(await d.js(() => document.getElementById('solve').disabled), true);
     assert.match(await d.text('#log li'), /Not solved.*Add your Browsa API key.*Get a free key/);
     await shot(d, '1-no-key');
@@ -139,6 +149,7 @@ test(`${BROWSER}: first run, from install to a solved captcha the site accepts, 
     assert.ok(!r.raw.includes(MARK), `${r.path}: no page text, form value, cookie or address beyond the host`);
     assert.equal(r.headers.cookie, undefined, `${r.path}: no cookies`);
     assert.ok(['/createTask', '/getBalance', '/reportIncorrect'].includes(r.path), r.path);
+    assert.equal(r.headers['x-browsa-client'], `captcha-extension/${VERSION} (${BROWSER})`, `${r.path}: the client header`);
   }
   const hosts = [...new Set(proxy.seen.map((r) => `${r.kind}:${r.host}`))];
   const other = hosts.filter((h) => {

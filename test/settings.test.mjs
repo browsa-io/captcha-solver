@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './load.mjs';
+import { ERR } from './links.mjs';
 
 const C = await load('src/lib/config.ts');
 const F = await load('src/lib/config.ts', { target: 'firefox' });
@@ -25,7 +26,7 @@ test('defaults: every type solves by itself once it is on; one extra try after 3
 test('listed types are on for a new install; the rest are off until they pass', () => {
   for (const k of C.KINDS) assert.equal(C.DEFAULTS.types[k], C.LISTED.includes(k), k);
   assert.deepEqual(C.LISTED, ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg',
-    'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha', 'cutcaptcha']);
+    'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio']);
   for (const k of ['gt4icon', 'cybersiara', 'presshold', 'hcaptcha', 'rcaudio', 'turnstile', 'cfchallenge', 'datadome']) assert.equal(C.listed(k), false, k);
   // the list is per browser: in Firefox reCAPTCHA (under the bar in a driven Firefox) and AWS WAF (no puzzle shown) wait
   assert.deepEqual(F.LISTED, ['text', 'geetest', 'altcha', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha']);
@@ -113,7 +114,7 @@ test('the API error is made finer by its description: wrong key, trial used up, 
   assert.equal(R.refine('OFFLINE'), 'offline');
   // every one of them has its own plain line and, where the person can fix it, a link
   assert.match(R.explain('trial_used').text, /free solves are used up/);
-  assert.equal(R.explain('trial_used').link.href, 'https://app.browsa.io/dashboard/credits');
+  assert.equal(R.explain('trial_used').link.href, ERR('https://app.browsa.io/dashboard/credits'));
   assert.match(R.explain('trial_daily').text, /tomorrow/);
   assert.match(R.explain('site_blocked').text, /does not solve captchas on this site/);
   assert.match(R.explain('error_task_not_supported').text, /does not solve this type right now/);
@@ -139,8 +140,8 @@ test('the header: trial left when the API reports one, else the balance; states 
   assert.equal(M.balanceLine(null).text, '');
   assert.equal(M.balanceLine({ state: 'ok', balance: 1.5, unit: 'usd', at }).text, '$' + '1.5');
   assert.equal(M.keyNotice({ state: 'ok', at }), null);
-  assert.equal(M.keyNotice({ state: 'trial_used', at }).link.href, 'https://app.browsa.io/dashboard/credits');
-  assert.equal(M.keyNotice({ state: 'refused', at }).link.href, 'https://app.browsa.io/dashboard/keys');
+  assert.equal(M.keyNotice({ state: 'trial_used', at }).link.href, ERR('https://app.browsa.io/dashboard/credits'));
+  assert.equal(M.keyNotice({ state: 'refused', at }).link.href, ERR('https://app.browsa.io/dashboard/keys'));
   assert.match(M.keyNotice({ state: 'offline', at }).text, /connection/);
   assert.equal(M.amount(0.008, 'credits'), '0.008 credits');
   assert.equal(M.amount(0.0004, 'usd'), '$' + '0.0004');

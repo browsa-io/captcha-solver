@@ -61,6 +61,8 @@ body.off .body { opacity: 0.45; filter: grayscale(1); pointer-events: none; }
 
 .onboard { display: grid; gap: 8px; padding: 10px; border-radius: var(--r); background: var(--sheet); border: 1px solid var(--line-2); }
 .onboard p { color: var(--ink-2); }
+.onboard a.btn.wide { justify-content: center; height: 34px; }
+.onboard .note { font-size: 12.5px; text-align: center; }
 a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 button.link { border: 0; background: none; color: var(--ink-2); text-decoration: underline; cursor: pointer; padding: 0 4px; }
 

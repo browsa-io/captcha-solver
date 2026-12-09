@@ -3,7 +3,9 @@
 // _locales/en/messages.json (keys r_<reason>).
 import { KIND_INFO, type Kind } from './config';
 import { hasMsg, t, type MsgKey } from './i18n';
+import { tagged } from './source';
 
+// The places a link goes to. Opened with tagged() (source.ts), which adds where in the extension it was opened from.
 export const LINKS = {
   signup: 'https://app.browsa.io/signup',
   keys: 'https://app.browsa.io/dashboard/keys',
@@ -55,6 +57,7 @@ const S: Record<string, Shape> = {
   site_off: { tone: 'info', actions: [['a_turn_on', 'enable_site']] },
   site_not_listed: { tone: 'info', actions: [['a_options', 'options']] },
   type_off: { tone: 'info', name: true },
+  experimental_off: { tone: 'info', name: true, actions: [['a_options', 'options']] },
   auto_off: { tone: 'info', name: true, actions: [['a_solve', 'solve']] },
   off: { tone: 'info' },
   needs_trusted: { tone: 'info', name: true },
@@ -109,7 +112,7 @@ export function explain(reason: string, kind?: Kind | string): Explained {
   let text = hasMsg(key) ? (sh.name ? t(key, name) : t(key)) : t('r_failed');
   if (sh.again) text += ' ' + t('solve_again');
   const out: Explained = { text, tone: sh.tone };
-  if (sh.link) out.link = { label: t(sh.link[0]), href: sh.link[1] };
+  if (sh.link) out.link = { label: t(sh.link[0]), href: tagged(sh.link[1], 'error') };
   if (sh.actions) out.actions = sh.actions.map(([label, action]) => ({ label: t(label), action }));
   return out;
 }
@@ -129,7 +132,7 @@ export function verdictFor(reason: string): 'skipped' | 'unsupported' | 'paused'
   const r = String(reason || '').toLowerCase();
   if (['unsupported', 'error_task_not_supported', 'click_puzzle', 'other_puzzle', 'audio_only', 'audio_challenge', 'no_trusted'].includes(r)) return 'unsupported';
   if (['page_limit', 'site_limit', 'cooldown', 'ask_site', 'text_no', 'unverified', 'already_solved'].includes(r)) return 'paused';
-  if (['site_off', 'site_not_listed', 'type_off', 'auto_off', 'off', 'needs_trusted', 'no_key', 'site_blocked'].includes(r)) return 'skipped';
+  if (['site_off', 'site_not_listed', 'type_off', 'experimental_off', 'auto_off', 'off', 'needs_trusted', 'no_key', 'site_blocked'].includes(r)) return 'skipped';
   return 'failed';
 }
 

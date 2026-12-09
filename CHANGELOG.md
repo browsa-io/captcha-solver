@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.4.0 (9 Dec 2026)
+
+Captchas that belong to no provider, solved only when the person asks. No new permission; the manifests differ from
+0.3.1 in the version number only.
+
+- **"Solve this captcha"**: a third right-click entry (pictures, audio players and text fields). On a picture with an
+  answer field it does in one step what the two "this picture is a captcha" / "the answer goes in this field" entries
+  do. On a captcha with no provider it solves that captcha once.
+- **Four new kinds**, each with its own switch and none of them ever started by itself. **Slider puzzle**, **click in
+  order** and **audio digits** are on in Chrome (10, 10 and 9 of 10 on Browsa's own test page; in Firefox they are off
+  until a Firefox check passes); **question in words** is experimental and off (Options, "Not ready yet"; no test page
+  to measure it on). **Click in order** (the picture and the page's own instruction to `ClickOrderTask`, the points
+  clicked in order), **slider puzzle** (the background and the piece to `SliderGapTask`, no model; the knob dragged
+  by the gap's distance), **audio digits** (the clip to `AudioTask`; spoken digits typed as digits), **question in
+  words** (the field's own question to `TextCaptchaTask`). The extension fills the answer or plays the captcha's own
+  interaction; it never presses the site's submit button. "By itself" is greyed for them in Options.
+- A kind that is off says so in words ("... is experimental and off. Switch it on in Options"), with a button to
+  Options.
+- Measured: see README, "What it solves today": the new kinds and five kinds of picture text on Browsa's own test
+  pages, through the live service (the slider against a copy of its no-model code). A picture of an arithmetic sum
+  is not solved yet (0 of 10: the answer came back as the sum itself).
+- Tests: `test/generic.test.mjs` (what a right-click on each of Browsa's lab pages is taken for, what is left alone,
+  how an instruction, a transcript and a question are read).
+- Privacy text: when these kinds send something (only after the right-click) and what (the picture, the instruction
+  or question written next to it, or a clip served from the page's own address).
+
+## 0.3.1 (23 Nov 2026)
+
+Small: no new captcha type, no new permission, no change to what a solve sends.
+
+- **First run**: with no key, the panel leads with "Create a free account" (25 free solves, no card) as its main
+  button; "I have a key" is the second button and opens the key field as before.
+- **Where a link came from**: every link the extension opens to browsa.io or app.browsa.io (the welcome page on
+  install, the panel, Options, the fix named in a failure) carries `utm_source=extension`, `utm_medium` (popup,
+  welcome, options or error) and `utm_campaign=captcha-solver-<version>`.
+- **Which client called the API**: every call to the captcha API carries `X-Browsa-Client:
+  captcha-extension/<version> (chrome|firefox)`. The browser's own User-Agent says nothing about the extension.
+- Privacy text: a paragraph says both of the above; neither carries anything about the person or the pages visited.
+- Tests: link building and the header (unit); the first-run panel, the tagged welcome tab and links, and the header
+  on every API request (end to end, Chrome and Firefox, headless).
+
 ## 0.3.0 (22 Nov 2026)
 
 Every family Browsa's own solver handles in its cloud browsers, in the extension, through the captcha API. 0.2.0 was

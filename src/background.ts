@@ -10,6 +10,7 @@
 import { type Config, type CustomText, type Kind, IS_AUTOMATION, KIND_INFO, autoOn, gate, load, save, hostIn } from './lib/config';
 import { Guard } from './lib/guard';
 import { LINKS, refine, verdictFor } from './lib/reasons';
+import { CLIENT, CLIENT_HEADER, tagged } from './lib/source';
 import { fileAllowed, providerFrame } from './lib/origin';
 import { t } from './lib/i18n';
 
@@ -43,7 +44,7 @@ chrome.runtime.onInstalled.addListener((d) => {
   void applyAutomationConfig();
   menus();
   // a first install opens the welcome page (what it does, the three steps); never in automation runs
-  if (d.reason === 'install' && !IS_AUTOMATION) void chrome.tabs.create({ url: LINKS.welcome + '?from=install' }).catch(() => undefined);
+  if (d.reason === 'install' && !IS_AUTOMATION) void chrome.tabs.create({ url: tagged(LINKS.welcome + '?from=install', 'welcome') }).catch(() => undefined);
 });
 chrome.runtime.onStartup?.addListener(() => { void applyAutomationConfig(); });
 
@@ -90,7 +91,9 @@ async function api(cfg: Config, method: string, body: Record<string, unknown>): 
   saveStats();
   try {
     const r = await fetch(cfg.apiBase.replace(/\/+$/, '') + '/' + method, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
+      // X-Browsa-Client: which client and version made the call (source.ts), so the API can count the extension's
+      // solves apart from the browser's own User-Agent. Nothing about the person.
+      method: 'POST', headers: { 'Content-Type': 'application/json', [CLIENT_HEADER]: CLIENT }, credentials: 'omit',
       body: JSON.stringify({ clientKey: cfg.apiKey, ...body }), signal: ctl.signal,
     });
     return await r.json();
@@ -607,17 +610,19 @@ chrome.storage.onChanged.addListener((ch, area) => {
 
 // For a picture captcha the detector does not recognise: the person points at the picture, then at its answer
 // field. Both are remembered for the site (as CSS selectors, in the settings) and solved like any picture captcha.
+// "Solve this captcha" does it in one step, and is the only way the generic kinds start (content/generic.ts).
 function menus() {
   const cm = chrome.contextMenus;
   if (!cm) return;
   cm.removeAll(() => {
     cm.create({ id: 'mark-image', title: t('menu_mark_image'), contexts: ['image'] });
     cm.create({ id: 'mark-input', title: t('menu_mark_input'), contexts: ['editable'] });
+    cm.create({ id: 'solve-this', title: t('menu_solve_this'), contexts: ['image', 'audio', 'editable'] });
   });
 }
 chrome.runtime.onStartup?.addListener(menus);
 chrome.contextMenus?.onClicked.addListener((info, tab) => {
   if (tab?.id === undefined) return;
-  const cmd = info.menuItemId === 'mark-image' ? 'markImage' : info.menuItemId === 'mark-input' ? 'markInput' : '';
+  const cmd = ({ 'mark-image': 'markImage', 'mark-input': 'markInput', 'solve-this': 'solveThis' } as Record<string, string>)[String(info.menuItemId)] || '';
   if (cmd) chrome.tabs.sendMessage(tab.id, { cmd }, { frameId: info.frameId || 0 }).catch(() => undefined);
 });

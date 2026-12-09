@@ -3,6 +3,7 @@
 import type { KeyState } from '../background';
 import { LINKS } from './reasons';
 import { t } from './i18n';
+import { tagged } from './source';
 
 const num = (n: number, max = 3) => n.toLocaleString('en-US', { maximumFractionDigits: max });
 
@@ -34,9 +35,9 @@ export interface Notice { text: string; tone: 'bad' | 'warn'; link?: { label: st
 /** The box under the header when the key needs something from the person, else null. */
 export function keyNotice(k: KeyState | null | undefined): Notice | null {
   switch (k?.state) {
-    case 'refused': return { text: t('key_refused'), tone: 'bad', link: { label: t('a_open_keys'), href: LINKS.keys } };
-    case 'trial_used': return { text: t('key_trial_used'), tone: 'warn', link: { label: t('a_buy_credits'), href: LINKS.credits } };
-    case 'no_credits': return { text: t('key_no_credits'), tone: 'warn', link: { label: t('a_buy_credits'), href: LINKS.credits } };
+    case 'refused': return { text: t('key_refused'), tone: 'bad', link: { label: t('a_open_keys'), href: tagged(LINKS.keys, 'error') } };
+    case 'trial_used': return { text: t('key_trial_used'), tone: 'warn', link: { label: t('a_buy_credits'), href: tagged(LINKS.credits, 'error') } };
+    case 'no_credits': return { text: t('key_no_credits'), tone: 'warn', link: { label: t('a_buy_credits'), href: tagged(LINKS.credits, 'error') } };
     case 'offline': return { text: t('key_offline'), tone: 'warn' };
     default: return null;
   }

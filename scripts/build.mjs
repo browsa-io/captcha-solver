@@ -49,7 +49,7 @@ await esbuild.build({
   minify: false,              // readable code helps store review; nothing secret is in it
   sourcemap: false,
   legalComments: 'none',
-  define: { __API_BASE__: JSON.stringify(apiBase), __AUTOMATION__: String(!!automation), __TARGET__: JSON.stringify(browser) },
+  define: { __API_BASE__: JSON.stringify(apiBase), __AUTOMATION__: String(!!automation), __TARGET__: JSON.stringify(browser), __VERSION__: JSON.stringify(pkg.version) },
   logLevel: 'warning',
 });
 

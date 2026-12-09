@@ -36,14 +36,46 @@ each, where the Solve button shows on the page, a skip list or "only the sites b
 is solved without asking, Trusted input, the server, and export and import of the settings (your key stays out of
 the file unless you tick it).
 
-A picture captcha the extension does not recognise: right-click the picture, **Browsa Solver: this picture is a
-captcha**, then right-click its field, **the answer goes in this field**. It is remembered for that site.
+A picture captcha the extension does not recognise: right-click the picture, **Browsa Solver: solve this captcha**
+(or, in two steps, **this picture is a captcha**, then on its field **the answer goes in this field**). It is
+remembered for that site. The same entry on a captcha that belongs to no provider (a slider piece, pictures to click
+in order, a clip of spoken digits, a question in words) solves it once, if that kind is on (see below); these kinds
+never start by themselves.
 
 ## What it solves today
 
 A type is on only after at least 15 attempts through the extension with at least 9 in 10 answers accepted by the
 provider's or the site's own server (Chrome; Firefox gets a 5-attempt check per type on top). Below that bar a type
 ships switched off (Options, "Not ready yet") with its number here.
+
+### New in 0.4.0: captchas with no provider, on your right-click only (measured 9 Dec 2026)
+
+These have no provider whose frame or script could be recognised, so the extension never looks for them by itself:
+right-click the captcha and choose **Browsa Solver: solve this captcha**. It fills the answer or plays the captcha's
+own interaction (clicks, one drag, keys); it never presses the site's submit button. A kind is on once it passed at
+least 8 of 10 attempts on Browsa's own test page, where the page's server knows the answer.
+
+| Kind | Browsa's own test page: accepted | median | On in |
+|---|---|---|---|
+| Slider puzzle (drag the piece into its gap) | 10 of 10 on Browsa's own test page | 6.7 s | Chrome (Firefox: off, not checked yet) |
+| Click in order (the page's instruction names the items) | 10 of 10 on Browsa's own test page | 9.9 s | Chrome (Firefox: off, not checked yet) |
+| Audio digits (a clip of spoken digits) | 9 of 10 on Browsa's own test page | 8.6 s | Chrome (Firefox: off, not checked yet) |
+| Question in words ("If tomorrow is Saturday, ...") | not measured (no test page yet) | - | off (experimental) |
+
+The same entry on a picture of text with its answer field next to it uses the image-text solver (listed below):
+
+| Picture of text | Browsa's own test page: accepted | median |
+|---|---|---|
+| Latin letters | 10 of 10 on Browsa's own test page | 8.0 s |
+| Cyrillic letters | 8 of 10 on Browsa's own test page | 8.5 s |
+| Chinese characters | 9 of 10 on Browsa's own test page | 7.6 s |
+| Digits | 10 of 10 on Browsa's own test page | 8.2 s |
+| An arithmetic sum ("5×5=") | 0 of 10 on Browsa's own test page: the answer came back as the sum itself, not its result | - |
+
+The median is from page load to the answer being in place, including the test's own 3 s of waiting. Each of these
+answers used 0.01 credits. The slider was measured against a copy of the captcha service's slider code (image
+arithmetic, no model); the rest went through the live service. Not solved: a picture to turn upright, which the
+captcha service has no task for.
 
 ### New in 0.3.0 (measured 22 Nov 2026, store package, live service)
 
@@ -128,6 +160,9 @@ in Options), and only in these cases:
   - GeeTest and AWS WAF: automatically, when the page loaded the provider's own scripts (geetest.com, awswaf.com).
   - Picture-text captchas: automatically only on sites where you answered "Solve" to the question the extension
     asks the first time, or where you marked the picture yourself. On any other site, only when you press Solve.
+  - Captchas that belong to no provider (a slider piece, pictures to click in order, spoken digits, a question in
+    words): only when you right-click the captcha and choose "solve this captcha", and only for the kinds you
+    switched on. Never by themselves.
   - Anything, when you press Solve (the panel's button, the button on the page, or Alt+Shift+S).
   - At most 3 automatic solves per page load and 10 per site per hour. After an answer was typed, the next picture
     on that page waits 30 s. A picture already solved is never sent again.
@@ -159,7 +194,7 @@ on install opens `https://browsa.io/extension` in a new tab.
 | Permission | Why |
 |---|---|
 | `storage` | Settings, your key and its last check, the sites you allowed, skip or list, the pictures you marked, and the last 50 solves, on your device. Per-session counters and recently solved answers go in session storage, cleared when the browser closes. |
-| `contextMenus` | The two right-click entries: "this picture is a captcha" and "the answer goes in this field". |
+| `contextMenus` | The three right-click entries: "this picture is a captcha", "the answer goes in this field" and "solve this captcha". |
 | Host access `<all_urls>` | Captchas appear on any site and inside the provider's own frames, so the content script must run in those frames, and the sites cannot be listed in advance. The background uses the access to send the captcha to the API, to fetch GeeTest's pictures, and to crop a captcha from the visible tab when a page script cannot read its picture. You can narrow it yourself: Options has a skip list and "only the sites below", and the browser's own site-access setting works too. |
 | `debugger` (optional, Chrome) | Requested only when you switch on Trusted input. Sends pointer and key events as real input. Nothing is read through it. |
 | `webNavigation` (optional, Chrome) | Requested with Trusted input. Finds where a captcha's frame sits on the page so those events land in the right place. |

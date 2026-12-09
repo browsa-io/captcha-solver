@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './load.mjs';
+import { ERR } from './links.mjs';
 
 const R = await load('src/lib/reasons.ts');
 const O = await load('src/lib/origin.ts');
@@ -27,10 +28,10 @@ test('plain words, no codes, no dashes', () => {
 test('the case list from the user test', () => {
   assert.equal(R.explain('unsupported').text, "This captcha type isn't supported yet");
   assert.equal(R.explain('no_key').text, 'Add your Browsa API key');
-  assert.equal(R.explain('no_key').link.href, 'https://app.browsa.io/signup');
+  assert.equal(R.explain('no_key').link.href, ERR('https://app.browsa.io/signup'));
   assert.match(R.explain('error_key_denied_access').text, /key was refused.*dashboard/i);
-  assert.equal(R.explain('error_key_denied_access').link.href, 'https://app.browsa.io/dashboard/keys');
-  assert.equal(R.explain('error_zero_balance').link.href, 'https://app.browsa.io/dashboard/credits');
+  assert.equal(R.explain('error_key_denied_access').link.href, ERR('https://app.browsa.io/dashboard/keys'));
+  assert.equal(R.explain('error_zero_balance').link.href, ERR('https://app.browsa.io/dashboard/credits'));
   assert.equal(R.explain('site_off').text, 'Solving is off on this site');
   assert.deepEqual(R.explain('ask_site').actions.map((a) => a.action), ['allow_text', 'deny_text']);
   assert.match(R.explain('geetest_network').text, /GeeTest/);
@@ -88,6 +89,14 @@ test('config: host lists normalized, server address checked', () => {
   assert.equal(C.apiBaseProblem('http://127.0.0.1:8080'), '');
   assert.equal(C.apiBaseProblem('http://captcha.browsa.io'), 'server_https');
   assert.equal(C.apiBaseProblem('captcha.browsa.io'), 'server_not_address');
-  assert.equal(C.KINDS.length, 25);
+  assert.equal(C.KINDS.length, 29);
+  // the 0.4.0 generic kinds: started only from the right-click; slider, click in order and audio passed their bar
+  // (Chrome); question in words is off until measured and says so in words
+  for (const k of ['gclick', 'gslider', 'gaudio', 'gquestion']) assert.equal(C.KIND_INFO[k].manual, true, k);
+  for (const k of ['gslider', 'gclick', 'gaudio']) assert.equal(C.DEFAULTS.types[k], true, k);
+  for (const k of ['gquestion']) {
+    assert.equal(C.DEFAULTS.types[k], false, k);
+    assert.equal(C.gate({ ...C.DEFAULTS, apiKey: 'k' }, k, 'a.com'), 'experimental_off', k);
+  }
   for (const k of C.KINDS) assert.equal(typeof C.DEFAULTS.types[k], 'boolean');
 });

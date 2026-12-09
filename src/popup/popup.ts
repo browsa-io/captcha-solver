@@ -2,6 +2,7 @@ import { type Config, type Kind, KINDS, KIND_INFO, IS_FIREFOX, hostIn, hostSkipp
 import { LINKS, VERDICTS, explain } from '../lib/reasons';
 import { hasMsg, localize, t } from '../lib/i18n';
 import { amount, balanceLine, keyNotice } from '../lib/money';
+import { tagLinks, tagged } from '../lib/source';
 import type { KeyState, LogRow } from '../background';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -42,7 +43,7 @@ function link(label: string, href: string) {
 function detail(r: LogRow): HTMLElement | null {
   const v = VERDICTS[r.verdict] || VERDICTS.failed;
   const w = el('span', 'why' + (v.tone === 'bad' ? ' bad' : ''));
-  if (r.verdict === 'typed') w.append(t('typed_note') + ' ');
+  if (r.verdict === 'typed') w.append((r.kind === 'gclick' || r.kind === 'gslider' ? t('done_note') : t('typed_note')) + ' ');
   else if (r.verdict !== 'solved') {
     const e = explain(r.reason || (r.verdict === 'unsupported' ? 'unsupported' : 'failed'), String(r.kind));
     w.append(e.text + (r.verdict === 'unsupported' && r.label ? ` (${r.label})` : '') + ' ');
@@ -174,7 +175,8 @@ async function main() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try { host = tab?.url && /^https?:/.test(tab.url) ? new URL(tab.url).hostname : ''; } catch { host = ''; }
   $('version').textContent = 'v' + chrome.runtime.getManifest().version;
-  ($('getKey') as HTMLAnchorElement).href = LINKS.signup;
+  ($('getKey') as HTMLAnchorElement).href = tagged(LINKS.signup, 'popup');
+  tagLinks(document, 'popup');                       // the footer's Help link
   render();
   void renderLog();
   if (cfg.apiKey) void chrome.runtime.sendMessage({ cmd: 'balance' }).catch(() => null);   // re-check the key now

@@ -24,6 +24,7 @@ import { runDingxiang } from './dingxiang';
 import { runMtCaptcha, isMtFrame } from './mtcaptcha';
 import { runCutcaptcha } from './cutcaptcha';
 import { runCyberSiara } from './cybersiara';
+import { solveThis } from './generic';
 
 export interface StartOpts { verified?: boolean; sig?: string; anchor?: [number, number, number, number] | null }
 
@@ -196,18 +197,28 @@ function marking(ctx: Ctx, manual: Array<{ kind: Kind; run: () => unknown }>) {
     img = el ? selectorFor(el) : '';
     notify({ reason: img ? 'mark_image' : 'mark_failed', manual: true });
   });
-  ctx.on('markInput', async () => {
-    const el = last instanceof HTMLInputElement || last instanceof HTMLTextAreaElement ? last : null;
-    if (!img) { notify({ reason: 'mark_input_first', manual: true }); return; }
-    const input = el ? selectorFor(el) : '';
-    if (!input) { notify({ reason: 'mark_failed', manual: true }); return; }
+  const keep = async (input: string) => {
     await bg('customText', { custom: { img, input } });
     ctx.cfg = await load();
     img = '';
     notify({ reason: 'mark_saved', manual: true });
     const w = manual.find((x) => x.kind === 'text');
     if (w) void w.run();
+  };
+  ctx.on('markInput', async () => {
+    const el = last instanceof HTMLInputElement || last instanceof HTMLTextAreaElement ? last : null;
+    if (!img) { notify({ reason: 'mark_input_first', manual: true }); return; }
+    const input = el ? selectorFor(el) : '';
+    if (!input) { notify({ reason: 'mark_failed', manual: true }); return; }
+    await keep(input);
   });
+  // "solve this captcha": a generic captcha (generic.ts), or a picture and its field marked in one step
+  ctx.on('solveThis', () => solveThis(ctx, last, async (pic, field) => {
+    img = selectorFor(pic);
+    const input = selectorFor(field);
+    if (!img || !input) { img = ''; notify({ reason: 'mark_failed', manual: true }); return; }
+    await keep(input);
+  }));
 }
 
 /** A check that passes by loading the real page (Cloudflare's, press and hold, DataDome): the next page says. */

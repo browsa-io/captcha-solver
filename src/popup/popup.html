@@ -21,11 +21,9 @@
 
   <main class="body" id="main">
     <section class="onboard" id="onboard" hidden>
-      <p data-i18n="onboard"></p>
-      <div class="row">
-        <a class="primary btn" id="getKey" href="https://app.browsa.io/signup" target="_blank" rel="noopener" data-i18n="a_get_key"></a>
-        <button type="button" class="link" id="haveKey" data-i18n="a_have_key"></button>
-      </div>
+      <a class="primary btn wide" id="getKey" href="https://app.browsa.io/signup" target="_blank" rel="noopener" aria-describedby="onboardNote" data-i18n="a_create_account"></a>
+      <p class="note" id="onboardNote" data-i18n="onboard"></p>
+      <button type="button" class="ghost" id="haveKey" data-i18n="a_have_key"></button>
     </section>
 
     <section class="keybox" id="keyBox" hidden>
