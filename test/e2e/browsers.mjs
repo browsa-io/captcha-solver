@@ -69,8 +69,16 @@ async function startChrome({ proxyPort, ext, headed }) {
     viewport: { width: 1100, height: 720 },
   });
   let sw = ctx.serviceWorkers()[0];
-  if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 20_000 });
-  const id = new URL(sw.url()).host;
+  // a browser left open keeps the test process (and a build job) alive for hours
+  if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 20_000 }).catch(() => null);
+  let id = sw && new URL(sw.url()).host;
+  if (!id) {
+    // the worker can be running without the driver having announced it: ask the browser what it has, and say so if not
+    const cdp = await ctx.newCDPSession(ctx.pages()[0] || await ctx.newPage());
+    const { targetInfos } = await cdp.send('Target.getTargets');
+    id = targetInfos.map((t) => /^chrome-extension:\/\/([a-p]{32})\//.exec(t.url)?.[1]).find(Boolean);
+    if (!id) { await ctx.close().catch(() => {}); throw new Error(`the extension did not start; the browser has: ${targetInfos.map((t) => `${t.type} ${t.url}`).join(', ')}`); }
+  }
   const tabs = [ctx.pages()[0] || await ctx.newPage()];
   let page = tabs[0];
   const d = {

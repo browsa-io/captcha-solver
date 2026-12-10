@@ -30,6 +30,7 @@ jobs:
   # this job reaches the internet from the browser: its only way out is the suite's recording proxy.
   e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -55,6 +56,9 @@ jobs:
         run: xvfb-run -a node --test test/e2e/e2e.test.mjs
         env:
           BROWSER: ${{ matrix.browser }}
+          # the build machine points CHROME_BIN at its own branded Chrome, which loads no unpacked extension:
+          # emptied, the suite uses the Chrome for Testing installed above
+          CHROME_BIN: ''
 
   reproducible:
     runs-on: ubuntu-latest

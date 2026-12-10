@@ -414,10 +414,18 @@ test(`${BROWSER}: the Options page (each control saves, numbers stay in range, e
     fs.writeFileSync(good, JSON.stringify({ ...plain, retries: 2, skip: ['Bank.example'], siteMode: 'all', button: 'off', nonsense: true }));
     fs.writeFileSync(bad, '{"hello": "world"}');
     await d.goto(d.ext('options.html'));
-    await d.files('#importFile', bad);
-    await d.until(() => /not exported from Browsa Solver/.test(document.getElementById('backupMsg').textContent), [], 5000, 'the refusal');
-    await d.files('#importFile', good);
-    await d.until(() => document.getElementById('backupMsg').textContent === 'Imported.', [], 5000, 'the import');
+    // the page wires its controls after it has read the settings: a file handed over before that is not seen, so it
+    // is handed over again, and a miss says what the page did answer
+    const handed = async (file, want) => {
+      let said;
+      for (let i = 0; i < 4; i++) {
+        await d.files('#importFile', file);
+        for (let j = 0; j < 8; j++) { said = await d.text('#backupMsg'); if (want.test(said)) return; await new Promise((r) => setTimeout(r, 250)); }
+      }
+      assert.fail(`after ${path.basename(file)} the page said: ${said}`);
+    };
+    await handed(bad, /not exported from Browsa Solver/);
+    await handed(good, /^Imported\.$/);
     c = await config(d);
     assert.equal(c.retries, 2);
     assert.deepEqual(c.skip, ['bank.example']);
