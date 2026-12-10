@@ -1,9 +1,30 @@
 # Changelog
 
+## 0.4.2 (10 Dec 2026)
+
+GeeTest v4's four other puzzles are on in Firefox. No new permission, no change to what a solve sends, no change to
+what the add-on does on a page: the manifests differ from 0.4.1 in the version number only.
+
+- **Firefox: on now** (measured in Firefox 162, headless, on 10 Dec, GeeTest's own demo, whose server validated each
+  pass): **IconCrush** 15 of 15, **nine photos** 15 of 15, **matching shape** 15 of 15 and **gobang** 14 of 15 (the
+  miss: the widget never opened, nothing was answered).
+- **Why 0.4.1 said 0 of 3**: the measuring Firefox is driven through WebDriver, which makes `navigator.webdriver`
+  true, and GeeTest's demo refuses every answer to that ("Captcha Forbidden"), a stock Firefox with no add-on and a
+  correct answer too. The measuring harness now gives that flag its ordinary answer (false, as in a person's
+  Firefox; a test-only add-on in `test/e2e/nowebdriver/`, never part of the package), and the same demo accepts.
+- **Firefox: still off**: reCAPTCHA (9 of 11 in the same measuring: Google sometimes keeps re-serving picture rounds
+  and never accepts; under the 5-of-5 Firefox bar), its audio fallback and the AWS WAF captcha (not served to that
+  Firefox), Cutcaptcha and Press & hold (they need Trusted input).
+- **Turnstile and Cloudflare's check page now say they need Trusted input.** Their checkbox ignores clicks made from
+  page events (a script-made click never moved the widget; a real one through the debugger did), so with default
+  settings the kind failed silently as "not taken". Both kinds are marked trusted like Press & hold. Still off and
+  unlisted: a pass through the extension could not be measured (Cloudflare refuses a driven test browser after the
+  click, with or without the extension), and on a person's own Chrome the widget passes by itself.
+
 ## 0.4.1 (10 Dec 2026)
 
 Firefox catches up with Chrome where Firefox could be measured. No new permission, no change to what a solve sends;
-the manifests differ from 0.4.0 in the version number only (0.4.0 was never uploaded, so this is the next upload).
+the manifests differ from 0.4.0 in the version number only (Chrome 0.4.0 was submitted to its store on 10 Dec; Firefox 0.4.0 was never uploaded).
 
 - **Firefox: on now** (each measured in Firefox 162, headless, on 10 Dec): **slider puzzle**, **click in order** and
   **audio digits** (14 of 14, 10 of 10 and 8 of 10 on Browsa's own test pages), and **Tencent's slide and click** (6 of 6

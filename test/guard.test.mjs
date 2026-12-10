@@ -23,6 +23,7 @@ test('settings come first: off, no key, skipped site, type off, needs trusted in
   assert.deepEqual(g.decide(cfg({ types: { geetest: false } }), ask({ kind: 'geetest' })), { ok: false, reason: 'type_off' }, 'a listed type switched off');
   assert.deepEqual(g.decide(cfg({ types: { presshold: true } }), ask({ kind: 'presshold' })), { ok: false, reason: 'needs_trusted' });
   assert.equal(g.decide(cfg({ types: { presshold: true }, trustedInput: true }), ask({ kind: 'presshold' })).ok, true);
+  assert.deepEqual(g.decide(cfg({ types: { turnstile: true } }), ask({ kind: 'turnstile' })), { ok: false, reason: 'needs_trusted' }, 'a script-made click is ignored by the checkbox');
 });
 
 test('picture text: never automatic on a site the person did not allow; the Solve button always works', () => {
@@ -39,7 +40,7 @@ test('provider widgets: automatic only when the origin was verified; free kinds 
   assert.deepEqual(g.decide(cfg(), ask({ kind: 'geetest', verified: false })), { ok: false, reason: 'unverified' });
   assert.equal(g.decide(cfg(), ask({ kind: 'geetest', verified: false, why: 'button' })).ok, true);
   assert.equal(g.decide(cfg(), ask({ kind: 'geetest', verified: true })).ok, true);
-  assert.equal(g.decide(cfg({ types: { turnstile: true } }), ask({ kind: 'turnstile', verified: false })).ok, true);
+  assert.equal(g.decide(cfg({ types: { turnstile: true }, trustedInput: true }), ask({ kind: 'turnstile', verified: false })).ok, true);
 });
 
 test('limits: 3 automatic solves per page load, 10 per site per hour, the button goes past both', () => {

@@ -114,7 +114,7 @@ async function startChrome({ proxyPort, ext, headed }) {
   return d;
 }
 
-async function startFirefox({ proxyPort, ext, headed, net }) {
+async function startFirefox({ proxyPort, ext, headed, net, hideAutomation }) {
   const { Builder, By, Key } = await import('selenium-webdriver');
   const firefox = await import('selenium-webdriver/firefox.js');
   const zip = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bcs-e2e-f-')), 'addon.zip');
@@ -142,6 +142,12 @@ async function startFirefox({ proxyPort, ext, headed, net }) {
   if (net) service.addArguments('--websocket-port', String(await new Promise((res) => { const s = net_.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); })));
   const driver = await new Builder().forBrowser('firefox').setFirefoxOptions(o).setFirefoxService(service).build();
   await driver.installAddon(zip, true);
+  // opt-in (measuring): a second, test-only add-on gives navigator.webdriver its ordinary answer (false)
+  if (hideAutomation) {
+    const hz = path.join(path.dirname(zip), 'nowebdriver.zip');
+    execFileSync('zip', ['-qrX', hz, '.'], { cwd: path.join(root, 'test/e2e/nowebdriver') });
+    await driver.installAddon(hz, true);
+  }
   await driver.manage().setTimeouts({ script: 20_000, pageLoad: 20_000 });
   const handles = [await driver.getWindowHandle()];
   const one = (sel) => driver.findElement(By.css(sel));
@@ -204,10 +210,10 @@ async function startFirefox({ proxyPort, ext, headed, net }) {
 }
 
 /** Start `name` ('chrome' | 'firefox') with the built extension; returns the driver plus a few shared helpers. */
-export async function start(name, { proxyPort, dir, headed, net } = {}) {
+export async function start(name, { proxyPort, dir, headed, net, hideAutomation } = {}) {
   const ext = path.join(root, 'dist', dir || name);
   if (!fs.existsSync(path.join(ext, 'manifest.json'))) throw new Error(`build first: dist/${name} is missing`);
-  const d = name === 'firefox' ? await startFirefox({ proxyPort, ext, headed, net }) : await startChrome({ proxyPort, ext, headed });
+  const d = name === 'firefox' ? await startFirefox({ proxyPort, ext, headed, net, hideAutomation }) : await startChrome({ proxyPort, ext, headed });
   d.until = async (fn, args = [], ms = 12_000, what = '') => {
     const end = Date.now() + ms;
     let last;

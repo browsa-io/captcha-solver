@@ -81,10 +81,10 @@ captcha service has no task for.
 
 | Type | Chrome: accepted | median | credits per answer | Firefox (5 attempts) | On in |
 |---|---|---|---|---|---|
-| GeeTest v4 IconCrush | 16 of 16 | 14.6 s | 0.008 | 0 of 3 (10 Dec 2026: the demo answers "Captcha Forbidden") | Chrome |
-| GeeTest v4 gobang | 16 of 16 | 15.2 s | 0.008 | 0 of 3 (the same) | Chrome |
-| GeeTest v4 nine photos | 16 of 16 | 18.6 s | 0.01 | 0 of 3 (the same) | Chrome |
-| GeeTest v4 matching shape | 16 of 16 | 17.1 s | 0.01 | 0 of 3 (the same) | Chrome |
+| GeeTest v4 IconCrush | 16 of 16 | 14.6 s | 0.008 | 15 of 15, 11.9 s (10 Dec 2026, 0.4.2) | Chrome and Firefox |
+| GeeTest v4 gobang | 16 of 16 | 15.2 s | 0.008 | 14 of 15, 12.1 s (the same) | Chrome and Firefox |
+| GeeTest v4 nine photos | 16 of 16 | 18.6 s | 0.01 | 15 of 15, 15.2 s (the same) | Chrome and Firefox |
+| GeeTest v4 matching shape | 16 of 16 | 17.1 s | 0.01 | 15 of 15, 15.4 s (the same) | Chrome and Firefox |
 | Tencent slide | 16 of 16 | 24.2 s | 0.008 | 6 of 6, 25.8 s (10 Dec 2026, 0.4.1) | Chrome and Firefox |
 | Tencent click in order | 16 of 16 | 33.9 s | 0.012 | 5 of 5, 29.9 s (10 Dec 2026, 0.4.1) | Chrome and Firefox |
 | NetEase Yidun slide | 15 of 15 | 12.4 s | 0.008 | 5 of 5 | Chrome and Firefox |
@@ -125,9 +125,11 @@ per attempt, which is a friendly case; your results depend on your connection an
 - **CyberSiARA**: 14 of 14 accepted, but the letters appeared in only 14 of 30 visits. Off.
 - **Press & hold**: the check did not appear in 6 visits. Off.
 - **Cloudflare Turnstile and Cloudflare's check page**: in a person's own Chrome they pass by themselves (14 of 15
-  visits), so there is nothing for the extension to do. Off.
+  visits), so there is nothing for the extension to do. Off. A click made from page events is ignored by the checkbox,
+  so these two need Trusted input (Chrome); a pass through the extension could not be measured, because Cloudflare
+  refuses a browser driven by a test tool after the click.
 - **reCAPTCHA v3**: a score only, nothing to solve on the page.
-- **Firefox**: reCAPTCHA, AWS WAF and the other GeeTest v4 puzzles are off for a new install (see the tables; GeeTest's demo refuses a driven Firefox);
+- **Firefox**: reCAPTCHA (9 of 11 on 10 Dec 2026, under the bar) and AWS WAF are off for a new install (see the tables);
   Trusted input does not exist in Firefox, so Cutcaptcha and Press & hold are Chrome only.
 
 ## How it works

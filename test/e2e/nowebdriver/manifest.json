@@ -1,0 +1,7 @@
+{
+  "manifest_version": 2,
+  "name": "Test harness: ordinary navigator.webdriver",
+  "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "harness-nowebdriver@browsa.io" } },
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["hide.js"], "run_at": "document_start", "all_frames": true, "match_about_blank": true }]
+}

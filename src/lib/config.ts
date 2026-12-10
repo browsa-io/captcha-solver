@@ -22,8 +22,9 @@ export const KIND_INFO: Record<Kind, KindInfo> = {
   geetest: { name: 'GeeTest', credits: true },
   awswaf: { name: 'AWS WAF', credits: true },
   hcaptcha: { name: 'hCaptcha', credits: true },
-  turnstile: { name: 'Turnstile', credits: false },
-  cfchallenge: { name: 'Cloudflare check', credits: false },
+  // the checkbox ignores script-made clicks (10 Dec: a DOM click never moved the widget, a trusted one did), so it needs Trusted input
+  turnstile: { name: 'Turnstile', credits: false, trusted: true },
+  cfchallenge: { name: 'Cloudflare check', credits: false, trusted: true },
   altcha: { name: 'ALTCHA', credits: false },
   presshold: { name: 'Press & hold', credits: false, trusted: true },
   datadome: { name: 'DataDome slider', credits: true },
@@ -100,8 +101,9 @@ export const IS_FIREFOX = TARGET === 'firefox';
 //
 // The list is per browser, because the measuring is. Firefox lists a type only when a 5-attempt check passed 5 of
 // 5 there. Not in Firefox: reCAPTCHA and AWS WAF (0.2.0: under the bar / no puzzle shown), and with them the audio
-// fallback; GeeTest v4's other puzzles (0 of 5); Cutcaptcha (needs Trusted input, which Firefox does not have).
-// (Tencent's demo did not open its puzzle in 0.3.0's Firefox check; it does since 0.4.1's, see below.)
+// fallback; Cutcaptcha (needs Trusted input, which Firefox does not have).
+// (Tencent's demo did not open its puzzle in 0.3.0's Firefox check; it does since 0.4.1's, and GeeTest v4's puzzles
+// were refused only to the harness's WebDriver flag, see 0.4.2 below.)
 //
 // 0.4.0 (9 Dec 2026): the right-click kinds (never started by themselves) have their own bar, at least 8 of 10 on
 // Browsa's own lab pages (captcha-check.browsa.io/lab, whose server knows the answer). Chrome headless: the slider
@@ -115,6 +117,13 @@ export const IS_FIREFOX = TARGET === 'firefox';
 // photos and matching shape 0 of 3 each (stopped there; GeeTest's demo answers "Captcha Forbidden" to a driven Firefox, also to a right
 // answer made with real input, so it cannot be measured this way); reCAPTCHA 0 of 5 (up to 14 rounds each, none accepted);
 // its audio fallback and the AWS WAF captcha were not served to this Firefox (refused / no puzzle).
+//
+// 0.4.2 (10 Dec 2026): the 0.4.1 GeeTest v4 numbers above were the harness's, not the add-on's: geckodriver makes
+// navigator.webdriver true and GeeTest's demo then refuses every answer ("Captcha Forbidden"), a stock Firefox too.
+// With the harness giving that flag its ordinary answer (false) a stock Firefox is accepted, and the add-on passed:
+// IconCrush 15 of 15, gobang 14 of 15 (the miss: the widget never opened), nine photos 15 of 15, matching shape
+// 15 of 15. reCAPTCHA is 9 of 11 with the same harness (Google answered some rounds with its noisy pictures and
+// kept re-serving them): under the bar, still off in Firefox.
 // The pointer-capture fix runs only before the right-click slider's drag. With it on every Firefox solve, the kinds
 // already listed scored lower in the same driven Firefox in a Linux container on 10 Dec (5 attempts each: GeeTest v3
 // 4, v4 5, image text 2, ALTCHA 5, MTCaptcha 5, Yidun slide 3, swap 5, icons 3; the image-text failures were the demo's
@@ -124,7 +133,7 @@ export const IS_FIREFOX = TARGET === 'firefox';
 const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
   'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate',
   'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio'];
-const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'cutcaptcha'];
+const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha'];
 
 // Types shown in the panel and named in the store texts. A type joins this list only after it passed (see above);
 // the others keep their code, stay off and read as "not supported yet" to the person.
