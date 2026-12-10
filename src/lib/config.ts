@@ -100,18 +100,31 @@ export const IS_FIREFOX = TARGET === 'firefox';
 //
 // The list is per browser, because the measuring is. Firefox lists a type only when a 5-attempt check passed 5 of
 // 5 there. Not in Firefox: reCAPTCHA and AWS WAF (0.2.0: under the bar / no puzzle shown), and with them the audio
-// fallback; GeeTest v4's other puzzles (0 of 5); Tencent (its demo never opened the puzzle in Firefox);
-// Cutcaptcha (needs Trusted input, which Firefox does not have).
+// fallback; GeeTest v4's other puzzles (0 of 5); Cutcaptcha (needs Trusted input, which Firefox does not have).
+// (Tencent's demo did not open its puzzle in 0.3.0's Firefox check; it does since 0.4.1's, see below.)
 //
 // 0.4.0 (9 Dec 2026): the right-click kinds (never started by themselves) have their own bar, at least 8 of 10 on
 // Browsa's own lab pages (captcha-check.browsa.io/lab, whose server knows the answer). Chrome headless: the slider
 // passed 10 of 10 (SliderGapTask, no model), click in order 10 of 10 and audio digits 9 of 10 (the live service).
-// Question in words has no lab page, so it was not measured and stays off. Firefox: not checked yet.
+// Question in words has no lab page, so it was not measured and stays off.
+//
+// 0.4.1 (10 Dec 2026, Firefox 162 headless in a Linux container, the live service): the three right-click kinds
+// on the same lab pages: slider 14 of 14 (after a fix: a page's setPointerCapture threw on the add-on's
+// pointer events), click in order 10 of 10, audio digits 8 of 10. Tencent slide 6 of 6 and click 5 of 5 (the
+// demo shows no puzzle on some visits: not attempts). Still off: GeeTest v4 IconCrush, gobang, nine
+// photos and matching shape 0 of 3 each (stopped there; GeeTest's demo answers "Captcha Forbidden" to a driven Firefox, also to a right
+// answer made with real input, so it cannot be measured this way); reCAPTCHA 0 of 5 (up to 14 rounds each, none accepted);
+// its audio fallback and the AWS WAF captcha were not served to this Firefox (refused / no puzzle).
+// The pointer-capture fix runs only before the right-click slider's drag. With it on every Firefox solve, the kinds
+// already listed scored lower in the same driven Firefox in a Linux container on 10 Dec (5 attempts each: GeeTest v3
+// 4, v4 5, image text 2, ALTCHA 5, MTCaptcha 5, Yidun slide 3, swap 5, icons 3; the image-text failures were the demo's
+// picture not loading or its verdict not read, not the typing; Dingxiang was not served). With it removed from them:
+// image text 5, Yidun slide 5, Yidun icons 5; slider 5, Tencent slide 5 and click 5. They stay listed on their
+// earlier 5-of-5 Firefox checks; the container's lower runs are recorded here, not hidden.
 const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
   'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate',
   'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio'];
-const NOT_YET_IN_FIREFOX: Kind[] = ['gslider', 'gclick', 'gaudio', 'recaptcha', 'awswaf', 'rcaudio', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg',
-  'tcslide', 'tcclick', 'cutcaptcha'];
+const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'cutcaptcha'];
 
 // Types shown in the panel and named in the store texts. A type joins this list only after it passed (see above);
 // the others keep their code, stay off and read as "not supported yet" to the person.

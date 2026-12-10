@@ -48,7 +48,7 @@ A type is on only after at least 15 attempts through the extension with at least
 provider's or the site's own server (Chrome; Firefox gets a 5-attempt check per type on top). Below that bar a type
 ships switched off (Options, "Not ready yet") with its number here.
 
-### New in 0.4.0: captchas with no provider, on your right-click only (measured 9 Dec 2026)
+### New in 0.4.0 and 0.4.1: captchas with no provider, on your right-click only (measured 9 and 10 Dec 2026)
 
 These have no provider whose frame or script could be recognised, so the extension never looks for them by itself:
 right-click the captcha and choose **Browsa Solver: solve this captcha**. It fills the answer or plays the captcha's
@@ -57,9 +57,9 @@ least 8 of 10 attempts on Browsa's own test page, where the page's server knows 
 
 | Kind | Browsa's own test page: accepted | median | On in |
 |---|---|---|---|
-| Slider puzzle (drag the piece into its gap) | 10 of 10 on Browsa's own test page | 6.7 s | Chrome (Firefox: off, not checked yet) |
-| Click in order (the page's instruction names the items) | 10 of 10 on Browsa's own test page | 9.9 s | Chrome (Firefox: off, not checked yet) |
-| Audio digits (a clip of spoken digits) | 9 of 10 on Browsa's own test page | 8.6 s | Chrome (Firefox: off, not checked yet) |
+| Slider puzzle (drag the piece into its gap) | Chrome 10 of 10, Firefox 14 of 14 on Browsa's own test page | 6.7 s, 7.0 s | Chrome and Firefox |
+| Click in order (the page's instruction names the items) | Chrome 10 of 10, Firefox 10 of 10 on Browsa's own test page | 9.9 s, 8.8 s | Chrome and Firefox |
+| Audio digits (a clip of spoken digits) | Chrome 9 of 10, Firefox 8 of 10 on Browsa's own test page | 8.6 s, 8.8 s | Chrome and Firefox |
 | Question in words ("If tomorrow is Saturday, ...") | not measured (no test page yet) | - | off (experimental) |
 
 The same entry on a picture of text with its answer field next to it uses the image-text solver (listed below):
@@ -70,7 +70,7 @@ The same entry on a picture of text with its answer field next to it uses the im
 | Cyrillic letters | 8 of 10 on Browsa's own test page | 8.5 s |
 | Chinese characters | 9 of 10 on Browsa's own test page | 7.6 s |
 | Digits | 10 of 10 on Browsa's own test page | 8.2 s |
-| An arithmetic sum ("5×5=") | 0 of 10 on Browsa's own test page: the answer came back as the sum itself, not its result | - |
+| An arithmetic sum ("5×5=") | 7 of 8 on Browsa's own test page, through the live service (9 Dec 2026) | - |
 
 The median is from page load to the answer being in place, including the test's own 3 s of waiting. Each of these
 answers used 0.01 credits. The slider was measured against a copy of the captcha service's slider code (image
@@ -81,12 +81,12 @@ captcha service has no task for.
 
 | Type | Chrome: accepted | median | credits per answer | Firefox (5 attempts) | On in |
 |---|---|---|---|---|---|
-| GeeTest v4 IconCrush | 16 of 16 | 14.6 s | 0.008 | not shown in a driven Firefox | Chrome |
-| GeeTest v4 gobang | 16 of 16 | 15.2 s | 0.008 | not shown in a driven Firefox | Chrome |
-| GeeTest v4 nine photos | 16 of 16 | 18.6 s | 0.01 | - | Chrome |
-| GeeTest v4 matching shape | 16 of 16 | 17.1 s | 0.01 | - | Chrome |
-| Tencent slide | 16 of 16 | 24.2 s | 0.008 | the widget does not open in a driven Firefox | Chrome |
-| Tencent click in order | 16 of 16 | 33.9 s | 0.012 | the widget does not open in a driven Firefox | Chrome |
+| GeeTest v4 IconCrush | 16 of 16 | 14.6 s | 0.008 | 0 of 3 (10 Dec 2026: the demo answers "Captcha Forbidden") | Chrome |
+| GeeTest v4 gobang | 16 of 16 | 15.2 s | 0.008 | 0 of 3 (the same) | Chrome |
+| GeeTest v4 nine photos | 16 of 16 | 18.6 s | 0.01 | 0 of 3 (the same) | Chrome |
+| GeeTest v4 matching shape | 16 of 16 | 17.1 s | 0.01 | 0 of 3 (the same) | Chrome |
+| Tencent slide | 16 of 16 | 24.2 s | 0.008 | 6 of 6, 25.8 s (10 Dec 2026, 0.4.1) | Chrome and Firefox |
+| Tencent click in order | 16 of 16 | 33.9 s | 0.012 | 5 of 5, 29.9 s (10 Dec 2026, 0.4.1) | Chrome and Firefox |
 | NetEase Yidun slide | 15 of 15 | 12.4 s | 0.008 | 5 of 5 | Chrome and Firefox |
 | NetEase Yidun swap two tiles | 14 of 15 | 20 s | 0.011 | 5 of 5 | Chrome and Firefox |
 | NetEase Yidun icons in order | 15 of 15 | 20 s | 0.015 | 5 of 5 | Chrome and Firefox |
@@ -127,7 +127,7 @@ per attempt, which is a friendly case; your results depend on your connection an
 - **Cloudflare Turnstile and Cloudflare's check page**: in a person's own Chrome they pass by themselves (14 of 15
   visits), so there is nothing for the extension to do. Off.
 - **reCAPTCHA v3**: a score only, nothing to solve on the page.
-- **Firefox**: reCAPTCHA, AWS WAF, the other GeeTest v4 puzzles and Tencent are off for a new install (see the tables);
+- **Firefox**: reCAPTCHA, AWS WAF and the other GeeTest v4 puzzles are off for a new install (see the tables; GeeTest's demo refuses a driven Firefox);
   Trusted input does not exist in Firefox, so Cutcaptcha and Press & hold are Chrome only.
 
 ## How it works

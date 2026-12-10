@@ -12,7 +12,7 @@
 import type { Ctx } from './main';
 import type { Kind } from '../lib/config';
 import { canvasData, capture, solveTask } from '../lib/msg';
-import { boxOf, clickBox, idle, sleep, slide, typeInto, visible } from '../lib/input';
+import { allowCapture, boxOf, clickBox, idle, sleep, slide, typeInto, visible } from '../lib/input';
 import { imageSize } from '../lib/imgsize';
 import { notify } from './notice';
 
@@ -202,6 +202,7 @@ async function solveParts(p: Parts): Promise<Done> {
     if (r.errorId || !Number.isFinite(dist)) return apiFail(r);
     await idle(0.3, 0.7);
     // shortcut: the knob is taken to move the piece 1:1 (true of the widgets seen); a scaled track would need its ratio
+    allowCapture();
     await slide(p.knob!, Math.max(1, dist - (pb[0] - b[0])));
     return { ok: true, answer: String(Math.round(dist)) };
   }

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.1 (10 Dec 2026)
+
+Firefox catches up with Chrome where Firefox could be measured. No new permission, no change to what a solve sends;
+the manifests differ from 0.4.0 in the version number only (0.4.0 was never uploaded, so this is the next upload).
+
+- **Firefox: on now** (each measured in Firefox 162, headless, on 10 Dec): **slider puzzle**, **click in order** and
+  **audio digits** (14 of 14, 10 of 10 and 8 of 10 on Browsa's own test pages), and **Tencent's slide and click** (6 of 6
+  and 5 of 5 on Tencent's demo).
+- **Fix, Firefox only, right-click slider only**: a page that calls `setPointerCapture` when a drag starts (the slider
+  test page does) threw on the add-on's script-made pointer events and the drag never began. The call now passes
+  quietly there before that drag; real pointers and Chrome are unchanged. Tried on every solve first, the kinds listed
+  in Firefox before scored lower in a driven Firefox in a Linux container on 10 Dec (image text 2 of 5, Yidun slide 3 of 5,
+  Yidun icons 3 of 5, GeeTest v3 4 of 5; the others 5 of 5), against 5 of 5 earlier; without the fix for them, image text,
+  Yidun slide and icons were 5 of 5 again. They stay listed.
+- **Firefox: still off**, with the reason: GeeTest v4's IconCrush, gobang, nine photos and matching shape (0 of 3 each:
+  GeeTest's demo answers "Captcha Forbidden" to a driven Firefox, also to a correct answer made with real input),
+  reCAPTCHA (0 of 5), its audio fallback and the AWS WAF captcha (not served to that Firefox: no attempt), and
+  Cutcaptcha and Press & hold (they need Trusted input, which Firefox does not have).
+- The picture-arithmetic line of 0.4.0 is corrected: 7 of 8 through the live service (9 Dec 2026), not 0 of 10.
+
 ## 0.4.0 (9 Dec 2026)
 
 Captchas that belong to no provider, solved only when the person asks. No new permission; the manifests differ from
@@ -20,7 +40,7 @@ Captchas that belong to no provider, solved only when the person asks. No new pe
   Options.
 - Measured: see README, "What it solves today": the new kinds and five kinds of picture text on Browsa's own test
   pages, through the live service (the slider against a copy of its no-model code). A picture of an arithmetic sum
-  is not solved yet (0 of 10: the answer came back as the sum itself).
+  was 0 of 10 at first (the answer came back as the sum itself); through the live service afterwards: 7 of 8.
 - Tests: `test/generic.test.mjs` (what a right-click on each of Browsa's lab pages is taken for, what is left alone,
   how an instruction, a transcript and a question are read).
 - Privacy text: when these kinds send something (only after the right-click) and what (the picture, the instruction

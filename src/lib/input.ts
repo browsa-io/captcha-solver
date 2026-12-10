@@ -100,6 +100,19 @@ function domUp(x: number, y: number) {
   downTarget = null;
 }
 
+// Firefox: a pointerdown made by a script has no live pointer behind it, so a page's own setPointerCapture throws
+// and its drag never starts (the lab slider). The call is let through quietly, once per page; real pointers keep working.
+// Only the right-click slider calls this (content/generic.ts): the kinds measured in Firefox without it do not.
+declare function exportFunction(fn: (...a: never[]) => unknown, target: object): (...a: never[]) => unknown;
+let captureFixed = false;
+export function allowCapture() {
+  const w = (window as unknown as { wrappedJSObject?: { Element: { prototype: Record<string, (...a: unknown[]) => unknown> } } }).wrappedJSObject;
+  if (captureFixed || !w) return;
+  captureFixed = true;
+  const proto = w.Element.prototype, orig = proto.setPointerCapture;
+  proto.setPointerCapture = exportFunction(function (this: unknown, ...a: unknown[]) { try { return orig.apply(this, a); } catch { return undefined; } } as never, w) as never;
+}
+
 async function play(g: Gesture) {
   if (trusted) {
     const r = await bg<{ ok: boolean; error?: string }>('trusted', { gesture: g, frameUrl: location.href });
