@@ -36,7 +36,8 @@ async function conf(d, over = {}) {
 }
 async function config(d) {
   await d.goto(d.ext('options.html'));
-  return d.js(async () => (await chrome.storage.local.get('config')).config);
+  // in Firefox a read right after the page opens now and then comes back empty: ask until the settings are there
+  return d.until(async () => (await chrome.storage.local.get('config')).config, [], 5000, 'the saved settings');
 }
 async function rows(d) {
   trace('rows');
