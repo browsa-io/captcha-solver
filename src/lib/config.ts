@@ -124,16 +124,28 @@ export const IS_FIREFOX = TARGET === 'firefox';
 // IconCrush 15 of 15, gobang 14 of 15 (the miss: the widget never opened), nine photos 15 of 15, matching shape
 // 15 of 15. reCAPTCHA is 9 of 11 with the same harness (Google answered some rounds with its noisy pictures and
 // kept re-serving them): under the bar, still off in Firefox.
+// Looked at again with per-round tracing (043): Firefox 1 of 4, Chrome on the same connection and day 5 of 8; clicks matched
+// the answers, Google chained 4x4 rounds to both and drew noisy tiles in both. Still off in Firefox.
 // The pointer-capture fix runs only before the right-click slider's drag. With it on every Firefox solve, the kinds
 // already listed scored lower in the same driven Firefox in a Linux container on 10 Dec (5 attempts each: GeeTest v3
 // 4, v4 5, image text 2, ALTCHA 5, MTCaptcha 5, Yidun slide 3, swap 5, icons 3; the image-text failures were the demo's
 // picture not loading or its verdict not read, not the typing; Dingxiang was not served). With it removed from them:
 // image text 5, Yidun slide 5, Yidun icons 5; slider 5, Tencent slide 5 and click 5. They stay listed on their
 // earlier 5-of-5 Firefox checks; the container's lower runs are recorded here, not hidden.
+//
+// 0.5.0 (22 Dec 2026, Chrome for Testing headless, the live service, the vendors' demos, counted on the widget's own
+// pass state: no demo form was pressed): hCaptcha 18 of 18 (17.4 s), the reCAPTCHA audio fallback 15 of 15 (16.2 s,
+// forced to audio first by a harness-only setting), GeeTest v4 icons 15 of 15 (31.6 s). Chrome only: none of the three
+// was measured in Firefox, so they wait there (NOT_YET_IN_FIREFOX). Still off, with their numbers: CyberSiARA 14 of 14
+// (the vendor's device check showed the letters in 14 of 52 visits: under 15 attempts), reCAPTCHA Enterprise v2 through
+// the recaptcha kind 12 of 15 (that kind was already on, from the standard demo), Press & hold (needs Trusted input:
+// not run headless). Known risk: hCaptcha was weaker in a window (4 of 5 and 0 of 3 on 22 Nov, before the service
+// stopped billing a scene family it cannot answer); not re-measured in a window.
 const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
+  'hcaptcha', 'rcaudio', 'gt4icon',
   'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate',
   'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio'];
-const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha'];
+const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha', 'hcaptcha', 'gt4icon'];
 
 // Types shown in the panel and named in the store texts. A type joins this list only after it passed (see above);
 // the others keep their code, stay off and read as "not supported yet" to the person.

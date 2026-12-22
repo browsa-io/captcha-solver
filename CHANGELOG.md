@@ -1,5 +1,59 @@
 # Changelog
 
+## 0.5.0 (22 Dec 2026)
+
+Three captcha types that were built and off are on in Chrome, each measured on the vendor's own demo. No new
+permission, no change to what a solve sends (the manifests differ from 0.4.2 in the version number only). Firefox
+keeps its list: none of the three was measured there.
+
+- **Chrome: on now** (Chrome for Testing headless, the live service, counted on the widget's own pass state; no demo
+  form was pressed): **hCaptcha** 18 of 18 (median 17.4 s, 0.033 credits a solve), **reCAPTCHA audio fallback** 15 of 15
+  (16.2 s, 0.01; measured with the harness-only audio-first setting), **GeeTest v4 icons in order** 15 of 15 (31.6 s,
+  0.015). Rows: `harness/results-2026-12-22-042-chrome.jsonl`.
+- **Types on by default in Chrome: 21** (was 18), counted the way the site counted its 18: every provider puzzle that is
+  on, GeeTest v3 and v4 slides apart, without the three right-click kinds (slider, click in order, audio digits).
+  Counting every kind in `LISTED`, as the extension does: 23 (was 20). The site's 41 rows are a different count.
+- **Measured, not listed**: **CyberSiARA** 14 of 14 (58.5 s), under 15 attempts: the vendor's device check showed the
+  letters in 14 of 52 visits (and none in the last 18); **reCAPTCHA Enterprise v2** through the `recaptcha` kind 12 of
+  15 (median 67.1 s; 3 misses and 1 more in a first probe, under the 90% bar; the kind stays on as before for the
+  standard widget; Enterprise is not claimed); **Press & hold** needs Trusted input,
+  which needs a windowed run: not measured.
+- **DataDome slider is not supported.** Its code calls the API's slider task (`VisionEngine`), which is off on the
+  server, so it cannot work. It stays off and unlisted, is no longer named in `PRIVACY.md` as a kind that sends
+  anything, and waits for a DataDome API task.
+- Harness: `--no-submit` (never press a demo's own form), the Enterprise v2 target.
+- Known limit: hCaptcha was weaker in a window on 22 Nov (4 of 5 and 0 of 3, before the service stopped billing a
+  scene family it cannot answer); these runs were headless by rule and a window was not re-measured.
+
+## Unreleased
+
+No change to the add-on. reCAPTCHA in Firefox was looked at again (10 Dec, 043 run) and stays off.
+
+- **reCAPTCHA in Firefox: measured again, still off.** Traced round by round (a build that wrote each round's
+  question, answer, clicks and Google's reply; not in the package), Firefox 162 in a Linux container: 4 attempts, 1
+  accepted (111.8 s), 91 rounds, 24 to 34 service calls an attempt. Chrome (headless, same connection and day): 8
+  attempts, 5 accepted, median 126.7 s of the passes, 5 to 33 calls an attempt. So Chrome was far below its 90% too
+  that day. The clicking is not the cause: in Firefox every clicked set equalled the answer (0 of 31 picture rounds
+  differed) and a tile was pressed while still loading in 1 of 60 reloading-tile rounds. What Google did: 4x4 rounds
+  were followed by a new puzzle with no message in 23 of 29 cases in Firefox and 34 of 41 in Chrome (Google keeps
+  chaining challenges to this connection), and its pictures came with about half the tiles of a 3x3 round drawn as
+  noisy halftone, in both browsers, which hides objects from the service. Where the two differ: all 4 Firefox
+  attempts that reached a reloading-tile grid got "Please select all matching images" while the service found
+  nothing in the same picture (44 of 60 such rounds; the service found the object on a 5th ask twice); the 5 traced
+  Chrome attempts had 1 such round. 4 against 0 is not explained by anything in the clicking or the waiting that
+  was traced, and 9 attempts are too few to call it Firefox's. Nothing was changed in the add-on, and the kind stays
+  off in a new Firefox install (4 of 4 stuck is not 14 of 15). 4x4 rounds, by what was asked (Firefox, Chrome):
+  motorcycles 12/16, bicycles 9/7, traffic lights 5/2, buses 3/8, crosswalks 1/4.
+- **The missing log line for a pass was the measuring harness.** The harness pressed the site's button about half a
+  second after the token, and the page left before the checkbox frame reported its own tick (the add-on's pass line
+  comes from that frame). With the harness waiting 2.5 s first, 3 of 3 passes had their line; without the wait, 1 of 3 passes
+  that day had one, and most passes in `harness/results-2026-11-21.jsonl` (Chrome) had none (an inference from that
+  timing, not a traced loss). A person who ticks and then presses the
+  button is not affected; a script that submits the instant the token appears can miss the line (the solve itself
+  and its cost are unaffected).
+- Harness: `--trace` (per-round detail from a build that writes it; not in the shipped package) and the 2.5 s wait.
+  Rows: `harness/results-2026-12-10-043-firefox-rc.jsonl`.
+
 ## 0.4.2 (10 Dec 2026)
 
 GeeTest v4's four other puzzles are on in Firefox. No new permission, no change to what a solve sends, no change to

@@ -19,7 +19,7 @@ test('settings come first: off, no key, skipped site, type off, needs trusted in
   assert.deepEqual(g.decide(cfg({ skip: ['shop.example'] }), ask({ host: 'a.shop.example' })), { ok: false, reason: 'site_off' });
   assert.deepEqual(g.decide(cfg({ skip: ['shop.example'] }), ask({ why: 'button' })), { ok: false, reason: 'site_off' },
     'the Solve button on a skipped site says so (not a failure)');
-  assert.deepEqual(g.decide(cfg(), ask({ kind: 'hcaptcha' })), { ok: false, reason: 'unsupported' }, 'unlisted types ship off and read as not supported');
+  assert.deepEqual(g.decide(cfg(), ask({ kind: 'cybersiara' })), { ok: false, reason: 'unsupported' }, 'unlisted types ship off and read as not supported');
   assert.deepEqual(g.decide(cfg({ types: { geetest: false } }), ask({ kind: 'geetest' })), { ok: false, reason: 'type_off' }, 'a listed type switched off');
   assert.deepEqual(g.decide(cfg({ types: { presshold: true } }), ask({ kind: 'presshold' })), { ok: false, reason: 'needs_trusted' });
   assert.equal(g.decide(cfg({ types: { presshold: true }, trustedInput: true }), ask({ kind: 'presshold' })).ok, true);

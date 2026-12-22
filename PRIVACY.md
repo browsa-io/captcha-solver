@@ -7,9 +7,8 @@ makes during an install, a solve and a report, and fails if any goes to another 
 ## When it sends something
 
 - **Solving a captcha.** Only after a solve was allowed to start:
-  - reCAPTCHA (its pictures and its audio challenge), hCaptcha, MTCaptcha and DataDome: automatically, when the
-    widget's own frame comes from the provider's address (google.com / recaptcha.net, hcaptcha.com, mtcaptcha.com,
-    captcha-delivery.com). The address is checked, not the look.
+  - reCAPTCHA (its pictures and its audio challenge), hCaptcha and MTCaptcha: automatically, when the
+    widget's own frame comes from the provider's address (google.com / recaptcha.net, hcaptcha.com, mtcaptcha.com). The address is checked, not the look.
   - GeeTest, AWS WAF, Tencent, NetEase Yidun, Dingxiang, Cutcaptcha and CyberSiARA: automatically, when the page
     loaded the provider's own scripts (geetest.com, awswaf.com, Tencent's captcha.qcloud.com / captcha.gtimg.com,
     NetEase's dun.163.com / 126.net / 127.net hosts, dingxiang-inc.com, cutcaptcha.net, mycybersiara.com).

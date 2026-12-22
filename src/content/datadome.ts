@@ -1,6 +1,7 @@
 // DataDome's slider ("Slide right to complete the puzzle"), in its own frame from captcha-delivery.com: the
 // background and the piece are two canvases; the gap is found on the server (VisionEngine slider_1) and the piece is
 // dragged there on a hand's track. DataDome's verdict: the frame goes away and the page loads. Off by default.
+// shortcut: cannot work, the live API's slider task (VisionEngine) is off server side; stays off and unlisted until a DataDome API task exists.
 import type { Ctx } from './main';
 import { canvasData, capture, solveTask, report } from '../lib/msg';
 import { boxOf, idle, sleep, slide, visible } from '../lib/input';

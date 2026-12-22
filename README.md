@@ -114,7 +114,19 @@ saying "Verification Success", a demo page whose server validates the GeeTest or
 on the server). Ticking a box or dragging a slider is not counted. Measured on a home connection with a fresh profile
 per attempt, which is a friendly case; your results depend on your connection and on each site's settings.
 
-### Off in 0.3.0, with their numbers
+### New in 0.5.0 (measured 22 Dec 2026, Chrome headless, live service, vendors' own demos; no demo form pressed)
+
+| Type | Chrome: accepted | median | credits per answer | On in |
+|---|---|---|---|---|
+| hCaptcha | 18 of 18 | 17.4 s | 0.033 | Chrome |
+| reCAPTCHA audio fallback (measured audio first) | 15 of 15 | 16.2 s | 0.01 | Chrome |
+| GeeTest v4 icons in order | 15 of 15 | 31.6 s | 0.015 | Chrome |
+
+Counted on the widget's own pass state. Not listed: CyberSiARA (14 of 14, but the letters showed in 14 of 52 visits:
+under 15 attempts), reCAPTCHA Enterprise v2 (12 of 15, under 9 in 10), Press & hold (needs Trusted input: not run).
+DataDome's slider is not supported: the API has no slider task for it.
+
+### Off in 0.3.0, with their numbers (the first three are on in Chrome since 0.5.0)
 
 - **hCaptcha**: 14 of 15 in a headless Chrome through the live service, but worse in a normal window (4 of 5 in one
   setup, 0 of 3 in another): hCaptcha shows a window mostly scene puzzles that the service does not answer. Off until
@@ -129,7 +141,8 @@ per attempt, which is a friendly case; your results depend on your connection an
   so these two need Trusted input (Chrome); a pass through the extension could not be measured, because Cloudflare
   refuses a browser driven by a test tool after the click.
 - **reCAPTCHA v3**: a score only, nothing to solve on the page.
-- **Firefox**: reCAPTCHA (9 of 11 on 10 Dec 2026, under the bar) and AWS WAF are off for a new install (see the tables);
+- **Firefox**: reCAPTCHA (9 of 11, then 1 of 4 in a traced run, both on 10 Dec 2026; Chrome the same day 5 of 8, so Google was
+  serving long picture rounds to this connection in both; under the bar) and AWS WAF are off for a new install (see the tables);
   Trusted input does not exist in Firefox, so Cutcaptcha and Press & hold are Chrome only.
 
 ## How it works

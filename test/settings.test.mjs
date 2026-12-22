@@ -25,9 +25,9 @@ test('defaults: every type solves by itself once it is on; one extra try after 3
 
 test('listed types are on for a new install; the rest are off until they pass', () => {
   for (const k of C.KINDS) assert.equal(C.DEFAULTS.types[k], C.LISTED.includes(k), k);
-  assert.deepEqual(C.LISTED, ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg',
+  assert.deepEqual(C.LISTED, ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha', 'hcaptcha', 'rcaudio', 'gt4icon', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg',
     'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio']);
-  for (const k of ['gt4icon', 'cybersiara', 'presshold', 'hcaptcha', 'rcaudio', 'turnstile', 'cfchallenge', 'datadome']) assert.equal(C.listed(k), false, k);
+  for (const k of ['cybersiara', 'presshold', 'turnstile', 'cfchallenge', 'datadome']) assert.equal(C.listed(k), false, k);
   // the list is per browser: in Firefox reCAPTCHA (under the bar in a driven Firefox), AWS WAF (no puzzle shown) wait;
   // Tencent and the right-click kinds passed there (0.4.1), GeeTest v4's four puzzles too (0.4.2)
   assert.deepEqual(F.LISTED, ['text', 'geetest', 'altcha', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha',
