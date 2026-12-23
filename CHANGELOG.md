@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 (23 Dec 2026)
+
+Bug fix, no other change. hCaptcha: when the solver answers that the puzzle picture has not drawn yet, the extension
+now captures again 1 s later, up to 8 times, instead of refreshing the challenge. In 0.5.0 it could send blank
+pictures (a user got 18 of 20 hCaptcha drag puzzles unsolved, none charged). No new permission, no new type; the
+manifests differ from 0.5.0 in the version number only.
+
 ## 0.5.0 (22 Dec 2026)
 
 Three captcha types that were built and off are on in Chrome, each measured on the vendor's own demo. No new

@@ -15,6 +15,7 @@ const isCheckbox = (u: string) => /frame=checkbox/.test(u);
 const BUDGET_S = 150;
 const MAX_ROUNDS = 6;
 const MAX_REFRESH = 5;            // as Browsa's cloud browsers: another challenge rather than a guess, 5 times at most
+const MAX_BLANK = 8;              // a picture still drawing is looked at again, a second apart, this many times at most
 
 function checkboxState(): string {
   const c = document.querySelector('#checkbox');
@@ -85,7 +86,7 @@ async function runChallenge(ctx: Ctx) {
     if (busy || !present()) return;
     busy = true;
     const t0 = performance.now();
-    let rounds = 0, refreshes = 0;
+    let rounds = 0, refreshes = 0, blanks = 0;
     const elapsed = () => (performance.now() - t0) / 1000;
     const done = (verdict: 'solved' | 'failed' | 'unsupported', reason: string) =>
       ctx.end('hcaptcha', verdict, { reason, rounds, seconds: elapsed() });
@@ -118,6 +119,14 @@ async function runChallenge(ctx: Ctx) {
         const r = await solveTask('hcaptcha', task);
         if (r.errorId) {
           const code = r.errorCode || '';
+          // the picture was still blank (23 Dec 2026: most of one person's demo tasks, sent 2 s after a refresh):
+          // look again in a moment instead of throwing the challenge away
+          if (/not drawn/.test(r.errorDescription || '') && blanks < MAX_BLANK) {
+            blanks++;
+            rounds--;
+            await sleep(1.0);
+            continue;
+          }
           if ((code === 'ERROR_CAPTCHA_UNSOLVABLE' || code === 'ERROR_TASK_NOT_SUPPORTED') && refreshes < MAX_REFRESH && refreshButton()) {
             refreshes++;
             rounds--;                                         // a refresh is not an answered round
