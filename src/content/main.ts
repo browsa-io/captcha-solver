@@ -21,9 +21,13 @@ import { unsupportedHere } from './unsupported';
 import { runTencent } from './tencent';
 import { runYidun } from './yidun';
 import { runDingxiang } from './dingxiang';
+import { runShumei } from './shumei';
 import { runMtCaptcha, isMtFrame } from './mtcaptcha';
 import { runCutcaptcha } from './cutcaptcha';
 import { runCyberSiara } from './cybersiara';
+import { runLemin } from './lemin';
+import { runArCaptcha } from './arcaptcha';
+import { runCaptchaFox } from './captchafox';
 import { solveThis } from './generic';
 
 export interface StartOpts { verified?: boolean; sig?: string; anchor?: [number, number, number, number] | null }
@@ -184,6 +188,10 @@ async function start() {
   void runDingxiang(ctx);
   void runCutcaptcha(ctx);
   void runCyberSiara(ctx);
+  void runShumei(ctx);
+  void runLemin(ctx);
+  void runArCaptcha(ctx);
+  void runCaptchaFox(ctx);
 }
 
 /** Right-click on a picture the detector missed: "this picture is a captcha", then on its field: "the answer goes

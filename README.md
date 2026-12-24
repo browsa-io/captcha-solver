@@ -114,6 +114,18 @@ saying "Verification Success", a demo page whose server validates the GeeTest or
 on the server). Ticking a box or dragging a slider is not counted. Measured on a home connection with a fresh profile
 per attempt, which is a friendly case; your results depend on your connection and on each site's settings.
 
+### New in 0.5.2 (measured 24 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
+
+| Type | Accepted | median | On in |
+|---|---|---|---|
+| Shumei slide | Chrome 16 of 16, Firefox 15 of 16 | 18 s, 12.5 s | Chrome and Firefox |
+| Lemin | Chrome 16 of 16 | 14.9 s | Chrome |
+| ARCaptcha | Chrome 16 of 16 | 46.7 s | Chrome |
+| GeeTest v4 as a pop-up (no verify button) | 16 of 16 (button mode 3 of 3) | | Chrome and Firefox |
+
+Counted on the widget's own pass state, 0 wrong verdicts. Lemin and ARCaptcha were not measured in Firefox and are off
+there. 24 types are on for a new install in Chrome, 16 in Firefox.
+
 ### New in 0.5.0 (measured 22 Dec 2026, Chrome headless, live service, vendors' own demos; no demo form pressed)
 
 | Type | Chrome: accepted | median | credits per answer | On in |

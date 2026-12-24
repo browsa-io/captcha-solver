@@ -7,7 +7,12 @@ export type Kind = 'recaptcha' | 'text' | 'geetest' | 'awswaf' | 'hcaptcha' | 't
   | 'rcaudio' | 'gt4match' | 'gt4gobang' | 'gt4icon' | 'gt4nine' | 'gt4svg' | 'tcslide' | 'tcclick' | 'ydslide'
   | 'ydinference' | 'ydicon' | 'dxrotate' | 'mtcaptcha' | 'cutcaptcha' | 'cybersiara'
   // 0.4.0: captchas with no provider of their own, solved only when the person right-clicks them ("solve this")
-  | 'gclick' | 'gslider' | 'gaudio' | 'gquestion';
+  | 'gclick' | 'gslider' | 'gaudio' | 'gquestion'
+  // Shumei slider (added after 0.5.x)
+  | 'smslide'
+  | 'lemin'
+  | 'arcaptcha'
+  | 'captchafox';
 
 export interface KindInfo {
   name: string;
@@ -47,6 +52,10 @@ export const KIND_INFO: Record<Kind, KindInfo> = {
   gslider: { name: 'Slider puzzle', credits: true, manual: true },
   gaudio: { name: 'Audio digits', credits: true, manual: true },
   gquestion: { name: 'Question in words', credits: true, manual: true },
+  smslide: { name: 'Shumei slide', credits: true },
+  lemin: { name: 'Lemin', credits: true },
+  arcaptcha: { name: 'ARCaptcha', credits: true },
+  captchafox: { name: 'CaptchaFox', credits: false },
 };
 export const KINDS = Object.keys(KIND_INFO) as Kind[];
 
@@ -141,11 +150,19 @@ export const IS_FIREFOX = TARGET === 'firefox';
 // the recaptcha kind 12 of 15 (that kind was already on, from the standard demo), Press & hold (needs Trusted input:
 // not run headless). Known risk: hCaptcha was weaker in a window (4 of 5 and 0 of 3 on 22 Nov, before the service
 // stopped billing a scene family it cannot answer); not re-measured in a window.
+// Shumei slide (24 Dec 2026, Chrome for Testing headless, the live service, the vendor's demo): 16 of 16 accepted by the
+// widget's own state and Shumei's server (fverify PASS), median 18 s, no wrong verdicts. Chrome only until measured in Firefox.
+// Shumei slide in Firefox 162 (24 Dec 2026, headless, same demo, widget's own state, no form): 15 of 16 accepted, 0 wrong verdicts, median 12.5 s (the miss: the answer was not read).
+// Lemin (24 Dec 2026, Chrome for Testing headless, the live service, Lemin's own page, counted on the widget's own
+// accepted state, no form used): 16 of 16 accepted, 0 wrong verdicts, solve median 14.9 s. Chrome only (not run in Firefox).
+// ARCaptcha (24 Dec 2026, Chrome for Testing headless, the live service, the vendor's own demo, nothing submitted):
+// 16 of 16 accepted by the widget's own state (tick, pop-up gone, token), 0 wrong verdicts, median 46.7 s from the
+// load (up to 4 rounds; 3 visits needed a second try). Chrome only: not measured in Firefox.
 const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
   'hcaptcha', 'rcaudio', 'gt4icon',
   'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate',
-  'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio'];
-const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha', 'hcaptcha', 'gt4icon'];
+  'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio', 'smslide', 'lemin', 'arcaptcha'];
+const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha', 'hcaptcha', 'gt4icon', 'lemin', 'arcaptcha'];
 
 // Types shown in the panel and named in the store texts. A type joins this list only after it passed (see above);
 // the others keep their code, stay off and read as "not supported yet" to the person.

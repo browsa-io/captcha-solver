@@ -25,6 +25,7 @@ export function providerFrame(kind: Kind, frameUrl: string): boolean | null {
 
 const GEETEST = /(^|\.)(geetest|geevisit)\.com$/;
 const TENCENT = /(^|\.)(captcha\.qcloud\.com|captcha\.qq\.com|captcha\.gtimg\.com)$/;
+const SHUMEI = /(^|\.)fengkongcloud\.(cn|com)$/;
 const YIDUN = /(^|\.)(cstaticdun\.126\.net|dun\.163yun\.com|dun\.163\.com|necaptcha\.nosdn\.127\.net|necaptcha-nosdn\.126\.net)$/;
 export const SCRIPT_HOSTS: Partial<Record<Kind, RegExp>> = {
   geetest: GEETEST,
@@ -36,6 +37,9 @@ export const SCRIPT_HOSTS: Partial<Record<Kind, RegExp>> = {
   dxrotate: /(^|\.)dingxiang-inc\.com$/,
   cutcaptcha: /(^|\.)cutcaptcha\.net$/,
   cybersiara: /(^|\.)mycybersiara\.com$/,
+  smslide: SHUMEI,
+  lemin: /(^|\.)leminnow\.com$/,
+  arcaptcha: /(^|\.)arcaptcha\.(co|ir)$/,
 };
 
 // Hosts the background may fetch a captcha's own picture (or sound) files from, per kind: the provider's static
@@ -48,6 +52,7 @@ export const FILE_HOSTS: Partial<Record<Kind, RegExp>> = {
   ydslide: YIDUN, ydinference: YIDUN, ydicon: YIDUN,
   dxrotate: /(^|\.)dingxiang-inc\.com$/,
   cybersiara: /(^|\.)mycybersiara\.com$/,
+  smslide: SHUMEI,
 };
 
 /** May the background fetch this file for a solve of this kind? https and the kind's own hosts only. */

@@ -2,8 +2,12 @@
 
 ## 0.5.2 (24 Dec 2026)
 
-Bug fix, no other change. GeeTest version 4 is now found and solved when the site opens the puzzle directly as a pop-up,
-with no verify button (before: "No captcha found on this page"). No new permission, no new type.
+GeeTest version 4 is now found and solved when the site opens the puzzle directly as a pop-up, with no verify button
+(before: "No captcha found on this page"): 16 of 16 accepted in pop-up mode, 3 of 3 in button mode, on GeeTest's own
+demo. Three new captcha types, each measured on the vendor's own page, 24 Dec 2026, counted on the widget's own pass
+state: **Shumei slide** 16 of 16 in Chrome (median 18 s) and 15 of 16 in Firefox (12.5 s); **Lemin** 16 of 16 in Chrome
+(14.9 s); **ARCaptcha** 16 of 16 in Chrome (46.7 s). Lemin and ARCaptcha stay off in Firefox (not measured there).
+Types on by default: 24 in Chrome (was 21), 16 in Firefox (was 15). No new permission.
 
 ## 0.5.1 (23 Dec 2026)
 

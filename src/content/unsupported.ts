@@ -8,16 +8,12 @@ const FRAME_HOSTS: Array<[RegExp, string]> = [
   [/(^|\.)mtcaptcha\.com$/, 'MTCaptcha'],
   [/(^|\.)captcha\.(qcloud|qq)\.com$|(^|\.)turing\.captcha\.qcloud\.com$/, 'Tencent captcha'],
   [/(^|\.)friendlycaptcha\.(com|eu)$/, 'Friendly Captcha'],
-  [/(^|\.)captchafox\.com$/, 'CaptchaFox'],
-  [/(^|\.)leminnow\.com$/, 'Lemin'],
 ];
 const ELEMENTS: Array<[string, string]> = [
   ['#FunCaptcha, [id^="arkose"], [data-pkey]', 'Arkose'],
   ['.frc-captcha', 'Friendly Captcha'],
   ['.mtcaptcha', 'MTCaptcha'],
   ['#div_for_keycaptcha', 'KeyCaptcha'],
-  ['#lemin-cropped-captcha', 'Lemin'],
-  ['.captchafox', 'CaptchaFox'],
 ];
 
 const host = (u: string) => { try { return new URL(u, location.href).hostname.toLowerCase(); } catch { return ''; } };

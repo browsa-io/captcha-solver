@@ -89,7 +89,7 @@ test('config: host lists normalized, server address checked', () => {
   assert.equal(C.apiBaseProblem('http://127.0.0.1:8080'), '');
   assert.equal(C.apiBaseProblem('http://captcha.browsa.io'), 'server_https');
   assert.equal(C.apiBaseProblem('captcha.browsa.io'), 'server_not_address');
-  assert.equal(C.KINDS.length, 29);
+  assert.equal(C.KINDS.length, 33);
   // the 0.4.0 generic kinds: started only from the right-click; slider, click in order and audio passed their bar
   // (Chrome 9 Dec, Firefox 10 Dec); question in words is off until measured and says so in words
   for (const k of ['gclick', 'gslider', 'gaudio', 'gquestion']) assert.equal(C.KIND_INFO[k].manual, true, k);
