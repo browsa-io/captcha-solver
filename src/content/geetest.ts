@@ -7,7 +7,7 @@ import { report, solveTask } from '../lib/msg';
 import { boxOf, click, idle, sleep, slide, visible } from '../lib/input';
 import { providerScripts } from '../lib/origin';
 import type { Kind } from '../lib/config';
-import { GT4_KINDS, panelKind, solveGt4, type Gt4Kind } from './geetest4';
+import { GT4_KINDS, bindPanel, closedClean, panelKind, panelOpen, solveGt4, type Gt4Kind } from './geetest4';
 
 const BUDGET_S = 75;
 const TRIES = 4;
@@ -154,9 +154,9 @@ async function solveV4(ctx: Ctx): Promise<{ solved: boolean; reason: string; rou
   let lastKey = '';
   let lastSlide = 0;
   const btn = qv('.geetest_btn_click');
-  if (!btn) return { solved: false, reason: 'no_widget', rounds };
-  await idle(0.4, 0.9);
-  await click(btn);
+  const bind = !btn && bindPanel();
+  if (!btn && !bind) return { solved: false, reason: 'no_widget', rounds };
+  if (btn) { await idle(0.4, 0.9); await click(btn); }
   let netRetries = 0;
   while (elapsed() < BUDGET_S && rounds < TRIES) {
     await sleep(1.5);
@@ -174,6 +174,8 @@ async function solveV4(ctx: Ctx): Promise<{ solved: boolean; reason: string; rou
     const slBox = qv('.geetest_slice');
     const knob = qv('.geetest_btn');
     if (!bg || !sl || !slBox || !knob) {
+      // bind mode: the panel closing after our slide (nothing else showing) is the pass
+      if (bind && !panelOpen() && await closedClean()) return rounds ? { solved: true, reason: 'closed', rounds } : { solved: false, reason: 'no_widget', rounds };
       const other = Array.from(document.querySelectorAll('.geetest_subitem')).find((n) => visible(n) && !n.classList.contains('geetest_slide'));
       if (other) {
         // another v4 puzzle: its own type (geetest4.ts) takes the solve over, under its own switch
@@ -217,23 +219,25 @@ async function solveV4(ctx: Ctx): Promise<{ solved: boolean; reason: string; rou
 
 // ---------------------------------------------------------------- watcher
 
-const widget = () => qv('.geetest_btn_click') || qv('.geetest_radar_tip') || qv('.geetest_radar_btn') || qv('.geetest_holder');
+const widget = () => qv('.geetest_btn_click') || qv('.geetest_radar_tip') || qv('.geetest_radar_btn') || qv('.geetest_holder') || (bindPanel() ? qv('.geetest_box') || qv('.geetest_subitem') : null);
 
 /** The type of the GeeTest widget on the page: v4 puts its puzzle panel in the page (hidden) before the button is
  * clicked, so the kind, and with it the switch that applies, is known before anything is done. */
 const kindNow = (): Kind => {
-  if (!qv('.geetest_btn_click')) return 'geetest';
+  if (!qv('.geetest_btn_click') && !bindPanel()) return 'geetest';
   const pk = panelKind();
   return pk && pk !== 'other' ? (pk as Kind) : 'geetest';
 };
-const widgetShown = () => !!(qv('.geetest_btn_click') || qv('.geetest_radar_tip') || qv('.geetest_radar_btn'));
+const widgetShown = () => !!(qv('.geetest_btn_click') || qv('.geetest_radar_tip') || qv('.geetest_radar_btn') || bindPanel());
 
 export async function runGeetest(ctx: Ctx) {
   let busy = false;
   let doneFor = '';                         // one automatic attempt per widget; the Solve button retries
+  let bindDone = false;                     // that attempt was on a bind-mode pop-up: a new pop-up after it closes is a new widget
   const go = async (why: 'auto' | 'button') => {
     if (busy) return;
-    const v4 = !!qv('.geetest_btn_click');
+    const v4 = !!qv('.geetest_btn_click') || bindPanel();
+    const bind = v4 && !qv('.geetest_btn_click');
     const v3 = !v4 && !!(qv('.geetest_radar_tip') || qv('.geetest_radar_btn'));
     if (!v3 && !v4) return;
     if (v3 ? v3Passed() : v4Passed()) return;
@@ -263,11 +267,13 @@ export async function runGeetest(ctx: Ctx) {
     } finally {
       busy = false;
       doneFor = location.href;
+      bindDone = bind;
     }
   };
   for (const k of ['geetest', ...GT4_KINDS] as Kind[]) ctx.onManual(k, () => widgetShown() && kindNow() === k, () => go('button'));
   for (;;) {
     await sleep(0.8);
+    if (bindDone && !busy && !panelOpen()) { doneFor = ''; bindDone = false; }
     if (busy || doneFor === location.href || !ctx.cfg.auto || !widgetShown() || ctx.skipAuto(kindNow())) continue;
     await go('auto');
   }

@@ -44,6 +44,23 @@ export function panelKind(doc: Document = document): Kind | 'other' | '' {
   return 'other';
 }
 
+/** The v4 panel is on screen. */
+export const panelOpen = (): boolean => visible(document.querySelector('.geetest_subitem'));
+
+/** Bind mode ("pop-up" display): the page opens the panel itself, there is no button. The panel of button mode sits
+ * in the page hidden before the click, so only a visible panel without a visible button counts. */
+export const bindPanel = (): boolean => panelOpen() && !visible(document.querySelector('.geetest_btn_click'));
+
+const errorShown = () => Array.from(document.querySelectorAll('[class*="geetest_error"],[class*="geetest_fail"],[class*="geetest_forbidden"],.geetest_net_error,.geetest_box_error,.geetest_panel_error_content')).some((e) => visible(e));
+
+/** Bind mode often leaves no success mark: the panel just closes. The verdict "solved" rests on that alone: the
+ * panel is gone, no GeeTest error text shows, and no new panel came back within 2 s. A miss re-draws the panel. */
+export async function closedClean(): Promise<boolean> {
+  if (panelOpen() || errorShown()) return false;
+  await sleep(2);
+  return !panelOpen() && !errorShown();
+}
+
 /** Changes when GeeTest puts up a new challenge (geetest_kinds.challenge_key). */
 export function challengeKey(doc: Document = document): string {
   const box = doc.querySelector('.geetest_subitem');
@@ -311,7 +328,8 @@ export async function solveGt4(ctx: Ctx, kind: Gt4Kind, open: boolean): Promise<
   const t0 = performance.now();
   const elapsed = () => (performance.now() - t0) / 1000;
   let rounds = 0, unread = 0, reopened = 0;
-  if (!open) {
+  const bind = bindPanel();
+  if (!open && !bind) {
     const btn = document.querySelector('.geetest_btn_click');
     if (!visible(btn)) return { solved: false, reason: 'no_widget', rounds };
     await idle(0.4, 0.9);
@@ -333,6 +351,7 @@ export async function solveGt4(ctx: Ctx, kind: Gt4Kind, open: boolean): Promise<
       for (let i = 0; i < FOLD_WAIT_S / 0.5 && !ok; i++) { await sleep(0.5); ok = passed(); if (sub && visible(sub)) break; }
       if (ok) continue;
       if (sub && visible(sub)) continue;
+      if (bind && await closedClean()) return rounds ? { solved: true, reason: 'closed', rounds } : { solved: false, reason: 'no_widget', rounds };
       const btn = document.querySelector('.geetest_btn_click');
       if (visible(btn) && reopened < 3) { reopened++; await idle(0.6, 1.4); await click(btn); await sleep(1.5); continue; }
       await sleep(0.8);

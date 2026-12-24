@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2 (24 Dec 2026)
+
+Bug fix, no other change. GeeTest version 4 is now found and solved when the site opens the puzzle directly as a pop-up,
+with no verify button (before: "No captcha found on this page"). No new permission, no new type.
+
 ## 0.5.1 (23 Dec 2026)
 
 Bug fix, no other change. hCaptcha: when the solver answers that the puzzle picture has not drawn yet, the extension
