@@ -125,7 +125,14 @@ test('captchas that are known but not solved are named only when their own frame
     return U.unsupportedHere();
   };
   assert.deepEqual(await run('<iframe src="https://client-api.arkoselabs.com/fc/gc/"></iframe>'), ['Arkose']);
-  assert.deepEqual(await run('<div class="frc-captcha"></div>'), ['Friendly Captcha']);
+  assert.deepEqual(await run('<div id="div_for_keycaptcha"></div>'), ['KeyCaptcha']);
   assert.deepEqual(await run(fs.readFileSync(path.join(here, 'fixtures/article-about-captchas.html'), 'utf8')), []);
   assert.deepEqual(await run(fs.readFileSync(path.join(here, 'fixtures/plain-login.html'), 'utf8')), []);
+});
+
+test("Cloudflare's check page: the next page is a pass only when it is neither the check again nor a block page", () => {
+  for (const t of ['Just a moment...', 'Attention Required! | Cloudflare', 'Access denied | shop.example used Cloudflare to restrict access']) {
+    assert.equal(TS.checkNotPassed(t), true, t);
+  }
+  assert.equal(TS.checkNotPassed('Cloudflare Challenge - ScrapingCourse.com'), false, 'the real page');
 });

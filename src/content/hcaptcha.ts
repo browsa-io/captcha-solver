@@ -116,7 +116,14 @@ async function runChallenge(ctx: Ctx) {
           frameWidth: window.innerWidth, frameHeight: window.innerHeight };
         rounds++;
         report('hcaptcha', 'round', { n: rounds });
-        const r = await solveTask('hcaptcha', task);
+        let r = await solveTask('hcaptcha', task);
+        if (r.errorId && /drawn by motion/.test(r.errorDescription || '')) {
+          // its letters show only in motion (24 Dec 2026, "the letter that is part of this group"): the same challenge
+          // with a few later stills (the browser allows two tab captures a second)
+          const frames: string[] = [];
+          for (let i = 0; i < 7; i++) { await sleep(0.55); const f = await shot(); if (f) frames.push(f); }
+          r = await solveTask('hcaptcha', { ...task, frames });
+        }
         if (r.errorId) {
           const code = r.errorCode || '';
           // the picture was still blank (23 Dec 2026: most of one person's demo tasks, sent 2 s after a refresh):

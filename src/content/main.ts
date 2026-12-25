@@ -13,9 +13,9 @@ import { runGeetest } from './geetest';
 import { runAwsWaf } from './awswaf';
 import { runText } from './textcap';
 import { runHcaptcha, isHcFrame } from './hcaptcha';
-import { runTurnstile, isTurnstileFrame, checkPageTitle } from './turnstile';
+import { runTurnstile, isTurnstileFrame, checkPageTitle, checkNotPassed, watchTurnstileHost } from './turnstile';
 import { runAltcha } from './altcha';
-import { runPressHold } from './presshold';
+import { runPressHold, stillBlocked } from './presshold';
 import { runDataDome, isDataDomeFrame } from './datadome';
 import { unsupportedHere } from './unsupported';
 import { runTencent } from './tencent';
@@ -28,7 +28,10 @@ import { runCyberSiara } from './cybersiara';
 import { runLemin } from './lemin';
 import { runArCaptcha } from './arcaptcha';
 import { runCaptchaFox } from './captchafox';
+import { runFriendly, isFrcFrame } from './friendly';
+import { runProsopo, runProsopoFrame, isProsopoFrame } from './prosopo';
 import { solveThis } from './generic';
+import { runYandex, isYandexFrame } from './yandex';
 
 export interface StartOpts { verified?: boolean; sig?: string; anchor?: [number, number, number, number] | null }
 
@@ -176,6 +179,10 @@ async function start() {
   if (isTurnstileFrame(u)) return void runTurnstile(ctx);
   if (isDataDomeFrame(u)) return void runDataDome(ctx);
   if (isMtFrame(u)) return void runMtCaptcha(ctx);
+  if (isYandexFrame(u)) return void runYandex(ctx);
+  if (isProsopoFrame(u)) return void runProsopoFrame(ctx);
+  if (isFrcFrame(u)) return void runFriendly(ctx);
+  watchTurnstileHost(ctx);
   // tiny frames (ads, trackers) hold none of these
   if (!ctx.isTop && (window.innerWidth < 120 || window.innerHeight < 60)) return;
   void runGeetest(ctx);
@@ -192,6 +199,8 @@ async function start() {
   void runLemin(ctx);
   void runArCaptcha(ctx);
   void runCaptchaFox(ctx);
+  void runFriendly(ctx);
+  void runProsopo(ctx);
 }
 
 /** Right-click on a picture the detector missed: "this picture is a captcha", then on its field: "the answer goes
@@ -235,10 +244,11 @@ async function pagePassed(ctx: Ctx) {
     const p = await bg<{ pending?: boolean; rounds?: number }>('pending', { kind });
     if (!p || !p.pending) continue;
     await new Promise((r) => setTimeout(r, 2500));
-    const still = kind === 'cfchallenge' ? checkPageTitle(document.title)
-      : kind === 'presshold' ? !!document.getElementById('px-captcha')
+    const still = kind === 'cfchallenge' ? checkNotPassed(document.title)
+      : kind === 'presshold' ? stillBlocked()
         : !!document.querySelector('iframe[src*="captcha-delivery.com"]');
-    ctx.end(kind, still ? 'failed' : 'solved', { reason: still ? 'new_puzzle' : 'solved', rounds: p.rounds });
+    // DataDome: the frame again after the slide is its block view (a second try in that browser never passed, in-session 0 of 8)
+    ctx.end(kind, still ? 'failed' : 'solved', { reason: !still ? 'solved' : kind === 'datadome' ? 'address_refused' : still === true ? 'new_puzzle' : still, rounds: p.rounds });
   }
 }
 

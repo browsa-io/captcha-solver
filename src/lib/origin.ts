@@ -15,6 +15,7 @@ export const PROVIDER_FRAMES: Partial<Record<Kind, (u: string) => boolean>> = {
   datadome: (u) => https(u) && /(^|\.)captcha-delivery\.com$/.test(host(u)),
   rcaudio: (u) => https(u) && /^(www\.)?(google\.com|recaptcha\.net)$/.test(host(u)) && /\/recaptcha\/(api2|enterprise)\//.test(u),
   mtcaptcha: (u) => https(u) && /(^|\.)mtcaptcha\.com$/.test(host(u)) && /\/mtcv1\/client\/iframe\.html/.test(u),
+  yandex: (u) => https(u) && /^(captcha-api\.yandex\.(ru|com)|smartcaptcha\.yandexcloud\.net|smartcaptcha\.cloud\.yandex\.ru|smartcaptcha\.yandex\.cloud)$/.test(host(u)),
 };
 
 /** true / false for a kind that lives in a provider frame; null for a kind drawn in the page (checked by scripts). */
@@ -40,6 +41,7 @@ export const SCRIPT_HOSTS: Partial<Record<Kind, RegExp>> = {
   smslide: SHUMEI,
   lemin: /(^|\.)leminnow\.com$/,
   arcaptcha: /(^|\.)arcaptcha\.(co|ir)$/,
+  prosopo: /(^|\.)prosopo\.io$/,
 };
 
 // Hosts the background may fetch a captcha's own picture (or sound) files from, per kind: the provider's static

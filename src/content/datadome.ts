@@ -1,69 +1,75 @@
-// DataDome's slider ("Slide right to complete the puzzle"), in its own frame from captcha-delivery.com: the
-// background and the piece are two canvases; the gap is found on the server (VisionEngine slider_1) and the piece is
-// dragged there on a hand's track. DataDome's verdict: the frame goes away and the page loads. Off by default.
-// shortcut: cannot work, the live API's slider task (VisionEngine) is off server side; stays off and unlisted until a DataDome API task exists.
+// DataDome's slider, in its own frame from captcha-delivery.com (path /captcha/). Live it is the "simple" slider
+// (datadome.co, Dec 2026, as Browsa's in-session solver meets it): no picture, "Slide right to complete", the knob
+// (.slider) goes to the target at the end of the track (.sliderTarget). Solved in the page: no API call, no credits.
+// DataDome refuses script-made pointer events, so it needs Trusted input. DataDome's verdict: the page reloads, and
+// the next page says (main.ts pagePassed): no captcha frame = solved, the frame again = refused.
+// A frame that shows the block view before any slide ("You have been blocked", or t=bv in its address): DataDome
+// refused the address, there is nothing to slide; reported as refused (address_refused), never as solved.
+// The picture puzzle (a knob with no end target) has not been seen live: reported as unsupported, not guessed.
 import type { Ctx } from './main';
-import { canvasData, capture, solveTask, report } from '../lib/msg';
-import { boxOf, idle, sleep, slide, visible } from '../lib/input';
+import { bg, report } from '../lib/msg';
+import { idle, sleep, slide, visible } from '../lib/input';
 import { PROVIDER_FRAMES } from '../lib/origin';
+import { planGlide } from '../lib/human';
 
 export const isDataDomeFrame = (u: string) => PROVIDER_FRAMES.datadome!(u) && /\/captcha\//.test(u);
 
-const BUDGET_S = 60;
-const TRIES = 3;
+const TRIES = 2;
+const VERDICT_S = 10;
 
-function puzzle(): { bg: HTMLCanvasElement; piece: HTMLCanvasElement | null; handle: HTMLElement } | null {
-  const scope = document.querySelector('#captcha__puzzle') || document;
-  const canvases = Array.from(scope.querySelectorAll('canvas')).filter((c) => visible(c));
-  if (!canvases.length) return null;
-  const area = (c: HTMLCanvasElement) => c.getBoundingClientRect().width * c.getBoundingClientRect().height;
-  canvases.sort((a, b) => area(b) - area(a));
-  const handle = document.querySelector<HTMLElement>('.slider, .sliderIcon, [class*="slider"] [role="slider"], [class*="slider-handle"], [class*="sliderHandle"]');
-  if (!handle || !visible(handle)) return null;
-  return { bg: canvases[0], piece: canvases[1] || null, handle };
+export type DDState = { mode: 'slider'; knob: HTMLElement; target: HTMLElement } | { mode: 'puzzle' | 'block' } | null;
+
+/** What this DataDome frame shows now. */
+export function ddState(doc: Document = document, url: string = location.href, shown: (e: Element | null) => boolean = visible): DDState {
+  const knob = doc.querySelector<HTMLElement>('.slider');
+  if (/[?&]t=bv(&|$)/.test(url) || (!shown(knob) && /you have been blocked/i.test(doc.body?.innerText || doc.body?.textContent || ''))) return { mode: 'block' };
+  if (!knob || !shown(knob)) return null;
+  const target = doc.querySelector<HTMLElement>('.sliderTarget');
+  return target && shown(target) ? { mode: 'slider', knob, target } : { mode: 'puzzle' };
 }
 
-async function picture(c: HTMLCanvasElement): Promise<string | null> {
-  return (await canvasData(c, 'image/png')) || ((await capture([boxOf(c)])) || [null])[0];
-}
+/** DataDome answered the slide in the frame itself: an error state or the block view. */
+const refusedHere = () => !!document.querySelector('.slider-error, .captcha-error') || ddState()?.mode === 'block';
 
 export async function runDataDome(ctx: Ctx) {
   let busy = false;
   let tries = 0;
+  let done = false;
   const go = async (why: 'auto' | 'button') => {
-    const p = puzzle();
-    if (busy || !p) return;
+    const st = ddState();
+    if (busy || done || !st) return;
     busy = true;
     const t0 = performance.now();
     try {
+      // the block view right after our own slide is that slide's verdict, which the next page gives (pagePassed)
+      if (st.mode === 'block' && (await bg<{ pending?: boolean }>('pending', { kind: 'datadome' }))?.pending) { done = true; return; }
       const may = await ctx.start('datadome', why, { verified: true });
       if (!may.ok) return;
-      while (tries < TRIES && (performance.now() - t0) / 1000 < BUDGET_S) {
-        const pz = puzzle();
-        if (!pz) { await sleep(1.0); if (!puzzle()) break; continue; }
-        tries++;
-        const bg = await picture(pz.bg);
-        const piece = pz.piece ? await picture(pz.piece) : null;
-        if (!bg) { ctx.end('datadome', 'failed', { reason: 'no_picture', rounds: tries }); return; }
-        const r = await solveTask('datadome', { type: 'VisionEngine', module: 'slider_1', imageBackground: bg, ...(piece ? { image: piece } : {}) });
-        report('datadome', 'round', { n: tries, error: r.errorCode || '' });
-        if (r.errorId) { ctx.end('datadome', 'failed', { reason: (r.errorCode || 'api').toLowerCase(), rounds: tries }); return; }
-        const cssW = pz.bg.getBoundingClientRect().width;
-        const dist = Number(r.solution?.distance || 0) * (cssW / (pz.bg.width || cssW));
-        await idle(0.4, 0.9);
-        await slide(pz.handle, Math.max(5, dist));
-        await sleep(2.5);
+      if (st.mode !== 'slider') {
+        done = true;
+        ctx.end('datadome', st.mode === 'block' ? 'failed' : 'unsupported', { reason: st.mode === 'block' ? 'address_refused' : 'other_puzzle', rounds: 0 });
+        return;
       }
-      // the pass reloads the page (the background marks the solve, the next page reports it)
-      if (puzzle()) ctx.end('datadome', 'failed', { reason: 'timeout', rounds: tries, seconds: (performance.now() - t0) / 1000 });
+      tries++;
+      const k = st.knob.getBoundingClientRect(), g = st.target.getBoundingClientRect();
+      const dist = g.left + g.width / 2 - (k.left + k.width / 2);
+      report('datadome', 'round', { n: tries });
+      await idle(0.5, 1.2);
+      await slide(st.knob, Math.max(5, dist), planGlide);
+      // a pass reloads the page (this frame goes with it); a refusal shows here or reloads into the block view
+      for (let i = 0; i < VERDICT_S * 2; i++) {
+        await sleep(0.5);
+        if (refusedHere()) { ctx.end('datadome', 'failed', { reason: 'address_refused', rounds: tries, seconds: (performance.now() - t0) / 1000 }); return; }
+      }
+      ctx.end('datadome', 'failed', { reason: 'timeout', rounds: tries, seconds: (performance.now() - t0) / 1000 });
     } finally {
       busy = false;
     }
   };
-  ctx.onManual('datadome', () => !!puzzle(), () => go('button'));
+  ctx.onManual('datadome', () => !!ddState(), () => go('button'));
   for (;;) {
     await sleep(1.0);
-    if (busy || tries >= TRIES || !ctx.cfg.auto || ctx.skipAuto('datadome')) continue;
-    if (puzzle()) await go('auto');
+    if (busy || done || tries >= TRIES || !ctx.cfg.auto || ctx.skipAuto('datadome')) continue;
+    if (ddState()) await go('auto');
   }
 }

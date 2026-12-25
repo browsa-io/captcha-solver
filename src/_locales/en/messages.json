@@ -350,6 +350,9 @@
   "r_not_taken": {
     "message": "$1 did not take the click. Trusted input (Options) can help."
   },
+  "r_address_refused": {
+    "message": "DataDome refused this connection. Another network or address may pass."
+  },
   "r_refused_by_site": {
     "message": "The site's check refused this browser for now"
   },

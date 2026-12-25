@@ -109,6 +109,21 @@ async function startChrome({ proxyPort, ext, headed }) {
       return got;
     },
     page: () => page,
+    // (harness only) the extension's own createTask calls, read from its service worker (needs
+    // PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=1): each task's instruction and pictures, and the API's answer
+    apiCalls: () => {
+      const got = [];
+      ctx.on('response', async (r) => {
+        if (!/\/createTask$/.test(r.url())) return;
+        let req = {}, res = {};
+        try { req = JSON.parse(r.request().postData() || '{}'); } catch { /* not JSON */ }
+        try { res = await r.json(); } catch { /* no body */ }
+        const t = req.task || {};
+        got.push({ at: Date.now(), type: t.type, prompt: t.prompt, image: t.image, frames: (t.frames || []).length,
+          err: res.errorCode, why: String(res.errorDescription || '').slice(0, 90), family: res.solution?.family, actions: res.solution?.actions });
+      });
+      return got;
+    },
     close: async () => { await ctx.close().catch(() => undefined); fs.rmSync(profile, { recursive: true, force: true }); },
   };
   return d;

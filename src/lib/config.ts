@@ -12,7 +12,10 @@ export type Kind = 'recaptcha' | 'text' | 'geetest' | 'awswaf' | 'hcaptcha' | 't
   | 'smslide'
   | 'lemin'
   | 'arcaptcha'
-  | 'captchafox';
+  | 'captchafox'
+  | 'friendly'
+  | 'prosopo'
+  | 'yandex';
 
 export interface KindInfo {
   name: string;
@@ -31,8 +34,11 @@ export const KIND_INFO: Record<Kind, KindInfo> = {
   turnstile: { name: 'Turnstile', credits: false, trusted: true },
   cfchallenge: { name: 'Cloudflare check', credits: false, trusted: true },
   altcha: { name: 'ALTCHA', credits: false },
+  // Chrome only: Trusted input is chrome.debugger, which Firefox does not give add-ons. Listed, it solves when Trusted
+  // input is on; otherwise the page shows the one-line needs_trusted notice ("needs Trusted input (Options)")
   presshold: { name: 'Press & hold', credits: false, trusted: true },
-  datadome: { name: 'DataDome slider', credits: true },
+  // solved in the page (knob to the end target, no API call); DataDome refuses script-made pointer events
+  datadome: { name: 'DataDome slider', credits: false, trusted: true },
   rcaudio: { name: 'reCAPTCHA audio', credits: true },
   gt4match: { name: 'GeeTest IconCrush', credits: true },
   gt4gobang: { name: 'GeeTest gobang', credits: true },
@@ -56,6 +62,9 @@ export const KIND_INFO: Record<Kind, KindInfo> = {
   lemin: { name: 'Lemin', credits: true },
   arcaptcha: { name: 'ARCaptcha', credits: true },
   captchafox: { name: 'CaptchaFox', credits: false },
+  friendly: { name: 'Friendly Captcha', credits: false },
+  prosopo: { name: 'Prosopo Procaptcha', credits: true },
+  yandex: { name: 'Yandex SmartCaptcha', credits: true },
 };
 export const KINDS = Object.keys(KIND_INFO) as Kind[];
 
@@ -158,11 +167,25 @@ export const IS_FIREFOX = TARGET === 'firefox';
 // ARCaptcha (24 Dec 2026, Chrome for Testing headless, the live service, the vendor's own demo, nothing submitted):
 // 16 of 16 accepted by the widget's own state (tick, pop-up gone, token), 0 wrong verdicts, median 46.7 s from the
 // load (up to 4 rounds; 3 visits needed a second try). Chrome only: not measured in Firefox.
+// Yandex SmartCaptcha text task (24 Dec 2026, Chrome for Testing headless, Yandex's own demo, Argentina home address, nothing
+// submitted): 16 of 16 accepted by the widget's own token, 0 wrong verdicts, median 29 s; 7 passed on the first picture, the
+// rest were misreads of curved words (one visit needed 8 pictures and a second tick). Chrome only.
+// Lemin and ARCaptcha in Firefox 162 (24 Dec 2026, headless, the live service, same pages, widget's own state, no form): Lemin 15 of 16
+// (the miss: network_error), ARCaptcha 15 of 16 (the miss: rejected twice); 0 wrong verdicts, each accepted attempt has its solve logged.
+// Friendly Captcha (24 Dec 2026, Chrome for Testing headless, the vendor's own playground, widget's own done state, no form): 15 of 16 (v1 7 of 8, the miss the harness's browser hanging before the page; v2 8 of 8), 0 wrong verdicts, solve median 3.8 s, no API call.
+// hCaptcha in Firefox 162 (25 Dec 2026, headless, the live service, the vendor's demo, widget's own pass state, no form, load under 25):
+// 16 of 16 accepted, 0 wrong verdicts, median 16 s. GeeTest v4 icons in the same Firefox: 12 of 16 (4 timeouts after 3-4 wrong rounds), still off.
+// Friendly Captcha in Firefox 162 (24 Dec 2026, headless, same playground): 16 of 16 (v1 8, v2 8), 0 wrong verdicts, median about 8 s.
 const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
   'hcaptcha', 'rcaudio', 'gt4icon',
   'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate',
-  'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio', 'smslide', 'lemin', 'arcaptcha'];
-const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha', 'hcaptcha', 'gt4icon', 'lemin', 'arcaptcha'];
+  'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio', 'smslide', 'lemin', 'arcaptcha', 'friendly', 'yandex',
+  // Turnstile (24 Dec 2026, Chrome for Testing headless with nothing attached, Trusted input, Cloudflare's forced-interactive test key): 15 of 15 clicks accepted by the widget, 0 wrong, median 5.6 s (3 visits passed with no click: not counted)
+  'turnstile',
+  // CaptchaFox (25 Dec 2026, Chrome for Testing headless, the live service, the vendor's own page, widget's own accepted state, no form, load under 25): 16 of 16, 0 wrong verdicts, median 10.5 s. Chrome only.
+  'captchafox'];
+const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha', 'gt4icon', 'yandex',
+  'turnstile', 'captchafox'];
 
 // Types shown in the panel and named in the store texts. A type joins this list only after it passed (see above);
 // the others keep their code, stay off and read as "not supported yet" to the person.

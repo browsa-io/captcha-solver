@@ -1,13 +1,25 @@
 # Changelog
 
-## 0.5.2 (24 Dec 2026)
+## 0.6.0 (25 Dec 2026)
 
-GeeTest version 4 is now found and solved when the site opens the puzzle directly as a pop-up, with no verify button
-(before: "No captcha found on this page"): 16 of 16 accepted in pop-up mode, 3 of 3 in button mode, on GeeTest's own
-demo. Three new captcha types, each measured on the vendor's own page, 24 Dec 2026, counted on the widget's own pass
-state: **Shumei slide** 16 of 16 in Chrome (median 18 s) and 15 of 16 in Firefox (12.5 s); **Lemin** 16 of 16 in Chrome
-(14.9 s); **ARCaptcha** 16 of 16 in Chrome (46.7 s). Lemin and ARCaptcha stay off in Firefox (not measured there).
-Types on by default: 24 in Chrome (was 21), 16 in Firefox (was 15). No new permission.
+One release over 0.5.1, the last published version. 0.5.2 was prepared but never published; its changes are here. No new
+permission, no change to what a solve sends (the manifests differ from 0.5.1 in the version number only). Every number
+below is from the vendor's own page, headless, the live service, counted on the widget's own pass state, no form pressed.
+
+- **GeeTest version 4 as a pop-up**: found and solved when the site opens the puzzle directly, with no verify button
+  (before: "No captcha found on this page"). 16 of 16 accepted in pop-up mode, 3 of 3 in button mode.
+- **New on by default in Chrome**: Shumei slide 16 of 16 (median 18 s), Lemin 16 of 16 (14.9 s), ARCaptcha 16 of 16
+  (46.7 s), Friendly Captcha v1 and v2 15 of 16 (3.8 s, no credits), Yandex SmartCaptcha text task 16 of 16 (29 s),
+  Cloudflare Turnstile 15 of 15 clicks (5.6 s, needs Trusted input), CaptchaFox 16 of 16 (10.5 s). 0 wrong verdicts in
+  any batch.
+- **hCaptcha**: the moving-letters puzzle is read, and prompts in other languages are handled. hCaptcha is also on in
+  Firefox now: 16 of 16 (median 16 s); in Chrome 18 of 18 as in 0.5.0.
+- **New on by default in Firefox**: Shumei slide 15 of 16 (12.5 s), Lemin 15 of 16, ARCaptcha 15 of 16, Friendly Captcha
+  16 of 16 (v1 and v2). Yandex SmartCaptcha, Turnstile and CaptchaFox are Chrome only.
+- **Types on by default**: 28 in Chrome (was 21), 20 in Firefox (was 15), counted as in 0.5.0 (30 and 22 kinds in
+  the extension's own list).
+- **Built and off**: DataDome's slider (0 of 8 accepted on the measuring machine), Prosopo, Cloudflare's check page, and
+  Press & hold (the site refuses the completed hold from a headless browser). They are not claimed as supported.
 
 ## 0.5.1 (23 Dec 2026)
 
@@ -42,6 +54,14 @@ keeps its list: none of the three was measured there.
   scene family it cannot answer); these runs were headless by rule and a window was not re-measured.
 
 ## Unreleased
+
+- **DataDome slider: rebuilt, still off.** It no longer calls the API (whose slider task is off): it slides DataDome's
+  simple slider (knob to the end target, the only variant seen live) in the page on the in-session solver's hand
+  (minimum jerk, 1.6 to 2.6 s, no overshoot), with Trusted input, no credits. A frame already showing DataDome's block
+  view, or the block view after the slide, ends as "DataDome refused this connection" (`address_refused`, not tried
+  again), never as solved; the picture puzzle is reported as not supported. Measured 24 Dec on datadome.co (slider
+  summoned with DataDome's test user agent on the first request): 0 of 8 slides accepted, 0 wrong verdicts, a stock
+  headless Chrome control refused too, at machine load 160 to 680. Not at the bar: off and unlisted.
 
 No change to the add-on. reCAPTCHA in Firefox was looked at again (10 Dec, 043 run) and stays off.
 

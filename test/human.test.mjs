@@ -2,7 +2,7 @@
 //   npm test          (Node 23.6+ runs the TypeScript source directly)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clickPoint, fittsDuration, holdTime, minJerk, planMove, planSlide, planTyping } from '../src/lib/human.ts';
+import { clickPoint, fittsDuration, holdTime, minJerk, planGlide, planMove, planSlide, planTyping } from '../src/lib/human.ts';
 
 function seeded(seed) {           // mulberry32
   let a = seed >>> 0;
@@ -84,6 +84,18 @@ test('GeeTest slide: ends on the distance after a 2-6 px overshoot, wobble withi
     const dur = end.t;
     assert.ok(dur > 0.55 * 0.7 && dur < (0.95 + 163 / 600) * 1.3 + 0.2 + 8 * 0.05, `duration ${dur}`);
     assert.ok(p.pressAfter >= 0.12 && p.pressAfter <= 0.3 && p.releaseAfter >= 0.15 && p.releaseAfter <= 0.4);
+  }
+});
+
+test('DataDome glide: 1.6 to 2.6 s at about 60 Hz, never past the target, never backwards, ends on the distance', () => {
+  for (let s = 0; s < 50; s++) {
+    const p = planGlide([10, 10], [200, 400], 205, seeded(300 + s), [1280, 800]);
+    const end = p.drag[p.drag.length - 1];
+    assert.ok(Math.abs(end.x - 405) < 1e-9 && end.t >= 1.6 && end.t <= 2.6, `end ${end.x} at ${end.t}`);
+    assert.ok(p.drag.length >= 95 && p.drag.length <= 156);
+    for (let i = 1; i < p.drag.length; i++) assert.ok(p.drag[i].x >= p.drag[i - 1].x && p.drag[i].x <= 405 + 1e-9);
+    assert.ok(p.drag.every((d) => Math.abs(d.y - 400) <= 2.5));
+    assert.ok(p.releaseAfter >= 0.2 && p.releaseAfter <= 0.45);
   }
 });
 

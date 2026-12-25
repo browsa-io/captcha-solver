@@ -49,7 +49,7 @@ export function captchaParts(doc: Document = document, custom?: CustomText): [HT
   const marked = customParts(custom, doc);
   if (marked) return marked;
   // a provider widget with its own solver is not a picture-text captcha (CyberSiARA's letters, MTCaptcha)
-  const own = (el: Element) => !el.closest('.SiaraShield, #myModal.tooltiptextCyber, .mtcap-main');
+  const own = (el: Element) => !el.closest('.SiaraShield, #myModal.tooltiptextCyber, .mtcap-main, .AdvancedCaptcha');
   const inputs = Array.from(doc.querySelectorAll('input')).filter((i) => isTextInput(i) && own(i));
   const capInputs = inputs.filter((i) => hints(i, ['placeholder', 'name', 'id', 'aria-label', 'class']).includes('captcha'));
   const img = Array.from(doc.querySelectorAll('img')).find((i) => strongImg(i) && own(i));

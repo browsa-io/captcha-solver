@@ -16,33 +16,50 @@ const container = () => document.getElementById('px-captcha');
 
 interface Button { el: HTMLElement; box: [number, number, number, number] }
 
-/** The visible hold button (through the shadow root and the frame), in top-page CSS px. */
+/** The visible hold button (through the shadow root and the frames), in top-page CSS px: as press_hold.py, the
+ * largest visible role=button of at least 60 x 20 px. Smaller ones are not it: the "Accessible challenge" icon
+ * beside the button (40 x 40, 24 Dec: held instead of the button when it was taken first), hidden decoys. */
 export function holdButton(): Button | null {
   const c = container();
   if (!c) return null;
-  const roots: ParentNode[] = [c];
-  const sr = shadowOf(c);
-  if (sr) roots.push(sr);
-  for (const r of roots) {
-    for (const f of deepAll<HTMLIFrameElement>('iframe', r)) {
+  const found: Button[] = [];
+  const add = (el: HTMLElement, x: number, y: number, w: number, h: number) => {
+    if (w >= 60 && h >= 20 && !/accessib/i.test(el.getAttribute('aria-label') || '')) found.push({ el, box: [x, y, w, h] });
+  };
+  // through shadow roots and frames, frames inside frames too (press_hold.py walks every frame document)
+  const walk = (root: ParentNode, ox: number, oy: number, depth: number) => {
+    for (const b of deepAll<HTMLElement>('[role="button"]', root)) {
+      const r = b.getBoundingClientRect();
+      if (depth ? r.width > 0 : visible(b)) add(b, ox + r.left, oy + r.top, r.width, r.height);
+    }
+    for (const f of deepAll<HTMLIFrameElement>('iframe', root)) {
       const fr = f.getBoundingClientRect();
-      if (fr.width < 40 || fr.height < 20 || !visible(f)) continue;          // the decoys are hidden
+      if (depth ? fr.width < 2 : !visible(f)) continue;                     // the decoys are hidden
       let doc: Document | null = null;
       try { doc = f.contentDocument; } catch { doc = null; }
-      const b = doc && (doc.querySelector<HTMLElement>('[role="button"][aria-label]') || doc.querySelector<HTMLElement>('[role="button"]'));
-      if (b) {
-        const br = b.getBoundingClientRect();
-        if (br.width > 10) return { el: b, box: [fr.left + br.left, fr.top + br.top, br.width, br.height] };
-      }
-      return { el: f, box: [fr.left, fr.top, fr.width, fr.height] };      // the frame itself is the button
+      if (doc && depth < 3) walk(doc, ox + fr.left, oy + fr.top, depth + 1);
+      else add(f, ox + fr.left, oy + fr.top, fr.width, fr.height);        // a frame we cannot read: it is the button
     }
-    const b = deepAll<HTMLElement>('[role="button"]', r).find((x) => visible(x));
-    if (b) { const br = b.getBoundingClientRect(); return { el: b, box: [br.left, br.top, br.width, br.height] }; }
-  }
-  return null;
+  };
+  walk(c, 0, 0, 0);
+  const sr = shadowOf(c);                  // deepAll looks under c, not at c: its own (closed) shadow root holds the check
+  if (sr) walk(sr, 0, 0, 0);
+  return found.sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3])[0] || null;
 }
 
 const present = () => { const c = container(); return !!c && visible(c) && !!holdButton(); };
+
+// No #px-captcha is not a pass by itself (press_hold.py, 24 Nov): when HUMAN's script fails to load it draws "check
+// your internet connection" with no check, and an address the site refuses gets a bare "Forbidden" page.
+const SCRIPT_FAILED = /check your internet connection or disable your ad-?blocker/i;
+const REFUSED = /^\s*(forbidden|access denied)\b/i;
+/** Why the page is still not through ('' = the page behind loaded): the check, its fallback, or a refusal. */
+export function stillBlocked(): '' | 'new_puzzle' | 'hold_failed' | 'refused_by_site' {
+  if (document.getElementById('px-captcha')) return 'new_puzzle';
+  const text = document.body?.innerText || '';
+  if (SCRIPT_FAILED.test(text)) return 'hold_failed';
+  return text.length < 300 && REFUSED.test(text) ? 'refused_by_site' : '';
+}
 
 export async function runPressHold(ctx: Ctx) {
   if (!ctx.isTop) return;
@@ -68,15 +85,22 @@ export async function runPressHold(ctx: Ctx) {
       try {
         while ((performance.now() - held) / 1000 < MAX_HOLD_S) {
           await sleep(0.25 + Math.random() * 0.15);
+          if (Math.random() < 0.6) await hold.tremble();
+          // release when the bar is full or the check is gone; a moment with no button readable (HUMAN redraws its
+          // frame) is not a reason to let go (24 Dec: holds of 3 to 10 s ended that way and were refused)
           const b = holdButton();
-          if (!b || DONE.test(b.el.getAttribute('aria-label') || '')) { await idle(0.45, 0.9); break; }
+          if (!container() || (b && DONE.test(b.el.getAttribute('aria-label') || ''))) { await idle(0.45, 0.9); break; }
         }
       } finally {
         await hold.release();
       }
       for (let i = 0; i < 24; i++) {                    // the vendor's server answers after the release
         await sleep(0.5);
-        if (!present()) { ctx.end('presshold', 'solved', { rounds: tries, seconds: (performance.now() - t0) / 1000 }); return; }
+        if (present()) continue;
+        const why = stillBlocked();
+        if (why === 'new_puzzle') continue;             // the check is there, its button not drawn yet
+        ctx.end('presshold', why ? 'failed' : 'solved', { reason: why || undefined, rounds: tries, seconds: (performance.now() - t0) / 1000 });
+        return;
       }
       ctx.end('presshold', 'failed', { reason: 'hold_failed', rounds: tries, seconds: (performance.now() - t0) / 1000, anchor: btn.box });
     } finally {

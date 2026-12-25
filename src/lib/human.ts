@@ -174,6 +174,24 @@ export function planSlide(from: Point, knob: Point, dist: number, rng: Rng, view
   return { approach, pressAfter, holdBefore, drag, releaseAfter: uniform(rng, 0.15, 0.4) };
 }
 
+/** DataDome slide (captcha_solver/datadome.py _drag): about 60 moves a second on a bell-shaped speed curve (minimum
+ * jerk), 1.6 to 2.6 s, no overshoot, a little vertical wobble, a short rest before the release. DataDome refused the
+ * GeeTest slide above (fast start, overshoot, about 1 s) on every real slider, 11 Dec 2026. */
+export function planGlide(from: Point, knob: Point, dist: number, rng: Rng, viewport?: Point): SlidePlan {
+  const [sx, sy] = knob;
+  const dur = uniform(rng, 1.6, 2.6);
+  const n = Math.floor(dur * 60);
+  const drag: Step[] = [];
+  let y = sy;
+  for (let i = 1; i <= n; i++) {
+    const u = i / n;
+    y = clip(y + uniform(rng, -0.5, 0.5), sy - 2.5, sy + 2.5);
+    drag.push({ t: dur * u, x: sx + dist * u * u * u * (10 - 15 * u + 6 * u * u), y });
+  }
+  return { approach: planMove(from, knob, 30, rng, viewport), pressAfter: uniform(rng, 0.12, 0.3), holdBefore: uniform(rng, 0.12, 0.3),
+    drag, releaseAfter: uniform(rng, 0.2, 0.45) };
+}
+
 /** textcap.type_text: [key down -> key up, key up -> next key down] in seconds, per character. */
 export function planTyping(text: string, rng: Rng): Array<[number, number]> {
   return Array.from(text).map(() => [uniform(rng, 0.03, 0.08), uniform(rng, 0.06, 0.22)]);

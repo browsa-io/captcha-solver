@@ -5,7 +5,8 @@
 //            Input.dispatchMouseEvent / dispatchKeyEvent (isTrusted, the same input Browsa's cloud browsers send);
 //            Chrome only, opt-in (debugger permission; the browser shows a "debugging" bar)
 import { bg } from './msg';
-import { clickPoint, entryPoint, holdTime, planMove, planSlide, planTyping, prePress, type Point, type Rng, type Step } from './human';
+import { shadowOf } from './dom';
+import { clickPoint, entryPoint, holdTime, planMove, planSlide, planTyping, prePress, type Point, type Rng, type SlidePlan, type Step } from './human';
 
 export const sleep = (s: number) => new Promise<void>((r) => setTimeout(r, Math.max(0, s * 1000)));
 export const rng: Rng = Math.random;
@@ -60,7 +61,14 @@ function fire(target: Element, type: string, x: number, y: number, buttons: numb
 }
 
 function at(x: number, y: number): Element {
-  return document.elementFromPoint(x, y) || document.documentElement;
+  // down through shadow roots to the element a real pointer would hit (Prosopo's checkbox and dialog live in one)
+  let el = document.elementFromPoint(x, y);
+  for (let s = el && shadowOf(el); el && s; s = el && shadowOf(el)) {
+    const inner = s.elementFromPoint(x, y);
+    if (!inner || inner === el) break;
+    el = inner;
+  }
+  return el || document.documentElement;
 }
 
 function domMove(x: number, y: number, buttons: number) {
@@ -162,11 +170,11 @@ export async function hover(x: number, y: number) {
   await play({ steps: moves(planMove(from(), [x, y], 40, rng, viewport()), 0, 0) });
 }
 
-/** Press the knob and slide it `dist` CSS px to the right (GeeTest). */
-export async function slide(knob: Element, dist: number) {
+/** Press the knob and slide it `dist` CSS px to the right (GeeTest; `plan` picks another hand, as DataDome's). */
+export async function slide(knob: Element, dist: number, plan: typeof planSlide = planSlide) {
   const b = boxOf(knob);
   const k: Point = [Math.round(b[0] + b[2] / 2), Math.round(b[1] + b[3] / 2)];
-  const p = planSlide(from(), k, dist, rng, viewport());
+  const p: SlidePlan = plan(from(), k, dist, rng, viewport());
   const tApp = p.approach.length ? p.approach[p.approach.length - 1].t : 0;
   const press = tApp + p.pressAfter;
   const dragAt = press + p.holdBefore;
@@ -193,14 +201,21 @@ export async function drag(a: Point, b: Point) {
 
 /** Press and keep holding at a point (press and hold puzzles), until release() is called. Trusted input only:
  * returns false when the browser's debugger is not available (the puzzle checks for real input). */
-export async function holdAt(x: number, y: number): Promise<{ ok: boolean; release: () => Promise<void> }> {
+export async function holdAt(x: number, y: number): Promise<{ ok: boolean; tremble: () => Promise<void>; release: () => Promise<void> }> {
   const approach = planMove(from(), [x, y], 40, rng, viewport());
   const tApp = approach.length ? approach[approach.length - 1].t : 0;
   const steps = [...moves(approach, 0, 0), { t: tApp + prePress(rng), type: 'down' as const, x, y, buttons: 1 }];
   const r = await bg<{ ok: boolean }>('trusted', { gesture: { steps }, frameUrl: location.href });
   last = [x, y];
+  let jx = x, jy = y;
   return {
     ok: !!(r && r.ok),
+    // a hand is never perfectly still: a pressed move within 1.5 px of the press (press_hold.py's tremor)
+    tremble: async () => {
+      jx = Math.min(x + 1.5, Math.max(x - 1.5, jx + (rng() - 0.5) * 1.4));
+      jy = Math.min(y + 1.2, Math.max(y - 1.2, jy + (rng() - 0.5) * 1.0));
+      await bg('trusted', { gesture: { steps: [{ t: 0, type: 'move', x: Math.round(jx * 100) / 100, y: Math.round(jy * 100) / 100, buttons: 1 }] }, frameUrl: location.href });
+    },
     release: async () => {
       // a hand drifts a little while it holds; release where it is
       const dx = Math.round((rng() - 0.5) * 3), dy = Math.round((rng() - 0.5) * 3);

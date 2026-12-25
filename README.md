@@ -114,17 +114,24 @@ saying "Verification Success", a demo page whose server validates the GeeTest or
 on the server). Ticking a box or dragging a slider is not counted. Measured on a home connection with a fresh profile
 per attempt, which is a friendly case; your results depend on your connection and on each site's settings.
 
-### New in 0.5.2 (measured 24 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
+### New in 0.6.0 (measured 24 and 25 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
 
 | Type | Accepted | median | On in |
 |---|---|---|---|
-| Shumei slide | Chrome 16 of 16, Firefox 15 of 16 | 18 s, 12.5 s | Chrome and Firefox |
-| Lemin | Chrome 16 of 16 | 14.9 s | Chrome |
-| ARCaptcha | Chrome 16 of 16 | 46.7 s | Chrome |
 | GeeTest v4 as a pop-up (no verify button) | 16 of 16 (button mode 3 of 3) | | Chrome and Firefox |
+| Shumei slide | Chrome 16 of 16, Firefox 15 of 16 | 18 s, 12.5 s | Chrome and Firefox |
+| Lemin | Chrome 16 of 16, Firefox 15 of 16 | 14.9 s | Chrome and Firefox |
+| ARCaptcha | Chrome 16 of 16, Firefox 15 of 16 | 46.7 s | Chrome and Firefox |
+| Friendly Captcha (v1 and v2, no credits) | Chrome 15 of 16, Firefox 16 of 16 | 3.8 s, about 8 s | Chrome and Firefox |
+| hCaptcha | Firefox 16 of 16 (Chrome 18 of 18, 0.5.0) | 16 s | Chrome and Firefox |
+| Yandex SmartCaptcha (text task) | 16 of 16 | 29 s | Chrome |
+| Cloudflare Turnstile (needs Trusted input) | 15 of 15 clicks | 5.6 s | Chrome |
+| CaptchaFox | 16 of 16 | 10.5 s | Chrome |
 
-Counted on the widget's own pass state, 0 wrong verdicts. Lemin and ARCaptcha were not measured in Firefox and are off
-there. 24 types are on for a new install in Chrome, 16 in Firefox.
+Counted on the widget's own pass state, 0 wrong verdicts in every batch. hCaptcha's moving-letters puzzle and prompts in
+other languages are handled too. 28 types are on for a new install in Chrome, 20 in Firefox. Built and off, not
+supported: DataDome's slider (0 of 8 accepted), Prosopo, Cloudflare's check page, Press & hold (the site refuses the
+completed hold from a headless browser).
 
 ### New in 0.5.0 (measured 22 Dec 2026, Chrome headless, live service, vendors' own demos; no demo form pressed)
 
@@ -136,9 +143,9 @@ there. 24 types are on for a new install in Chrome, 16 in Firefox.
 
 Counted on the widget's own pass state. Not listed: CyberSiARA (14 of 14, but the letters showed in 14 of 52 visits:
 under 15 attempts), reCAPTCHA Enterprise v2 (12 of 15, under 9 in 10), Press & hold (needs Trusted input: not run).
-DataDome's slider is not supported: the API has no slider task for it.
+DataDome's slider is built and off (see 0.6.0 above).
 
-### Off in 0.3.0, with their numbers (the first three are on in Chrome since 0.5.0)
+### Off in 0.3.0, with their numbers (hCaptcha, the reCAPTCHA audio fallback and GeeTest v4 icons are on in Chrome since 0.5.0)
 
 - **hCaptcha**: 14 of 15 in a headless Chrome through the live service, but worse in a normal window (4 of 5 in one
   setup, 0 of 3 in another): hCaptcha shows a window mostly scene puzzles that the service does not answer. Off until
@@ -148,7 +155,7 @@ DataDome's slider is not supported: the API has no slider task for it.
 - **GeeTest v4 icons**: 14 of 16, under 9 in 10. Off.
 - **CyberSiARA**: 14 of 14 accepted, but the letters appeared in only 14 of 30 visits. Off.
 - **Press & hold**: the check did not appear in 6 visits. Off.
-- **Cloudflare Turnstile and Cloudflare's check page**: in a person's own Chrome they pass by themselves (14 of 15
+- **Cloudflare Turnstile (on in Chrome since 0.6.0, with Trusted input) and Cloudflare's check page (off)**: in a person's own Chrome they pass by themselves (14 of 15
   visits), so there is nothing for the extension to do. Off. A click made from page events is ignored by the checkbox,
   so these two need Trusted input (Chrome); a pass through the extension could not be measured, because Cloudflare
   refuses a browser driven by a test tool after the click.

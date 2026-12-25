@@ -87,6 +87,7 @@ const S: Record<string, Shape> = {
   rounds: { key: 'timeout', tone: 'error', again: true },
   not_taken: { tone: 'error', name: true },
   refused_by_site: { tone: 'error' },
+  address_refused: { tone: 'error' },
   hold_failed: { tone: 'error', again: true },
   new_puzzle: { tone: 'error', again: true },
   no_captcha: { tone: 'info' },

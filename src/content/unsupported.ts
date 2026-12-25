@@ -7,11 +7,9 @@ const FRAME_HOSTS: Array<[RegExp, string]> = [
   [/(^|\.)(arkoselabs\.com|funcaptcha\.com)$/, 'Arkose'],
   [/(^|\.)mtcaptcha\.com$/, 'MTCaptcha'],
   [/(^|\.)captcha\.(qcloud|qq)\.com$|(^|\.)turing\.captcha\.qcloud\.com$/, 'Tencent captcha'],
-  [/(^|\.)friendlycaptcha\.(com|eu)$/, 'Friendly Captcha'],
 ];
 const ELEMENTS: Array<[string, string]> = [
   ['#FunCaptcha, [id^="arkose"], [data-pkey]', 'Arkose'],
-  ['.frc-captcha', 'Friendly Captcha'],
   ['.mtcaptcha', 'MTCaptcha'],
   ['#div_for_keycaptcha', 'KeyCaptcha'],
 ];
