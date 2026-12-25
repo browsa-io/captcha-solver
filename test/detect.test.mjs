@@ -134,5 +134,5 @@ test("Cloudflare's check page: the next page is a pass only when it is neither t
   for (const t of ['Just a moment...', 'Attention Required! | Cloudflare', 'Access denied | shop.example used Cloudflare to restrict access']) {
     assert.equal(TS.checkNotPassed(t), true, t);
   }
-  assert.equal(TS.checkNotPassed('Cloudflare Challenge - ScrapingCourse.com'), false, 'the real page');
+  assert.equal(TS.checkNotPassed('Cloudflare Challenge - Example Shop'), false, 'the real page');
 });

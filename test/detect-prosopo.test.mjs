@@ -20,7 +20,7 @@ const P = await load('src/content/prosopo.ts');
 const O = await load('src/lib/origin.ts');
 const C = await load('src/lib/config.ts');
 
-// the widget as read from Prosopo's demo on 22 Dec 2026 (task-runner fixtures/prosopo/widget_in_page_20261222.json):
+// the widget as read from Prosopo's demo on 22 Dec 2026:
 // <prosopo-procaptcha> with a shadow root, the checkbox in a second, open shadow root under .prosopo-checkbox
 function widget({ hidden = false, token = '', forbidden = false, dialog = '' } = {}) {
   document.body.innerHTML = `<style>*{opacity:1}</style><form><div class="${hidden ? 'zero' : ''}"><prosopo-procaptcha></prosopo-procaptcha></div>

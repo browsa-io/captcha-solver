@@ -174,7 +174,7 @@ export function planSlide(from: Point, knob: Point, dist: number, rng: Rng, view
   return { approach, pressAfter, holdBefore, drag, releaseAfter: uniform(rng, 0.15, 0.4) };
 }
 
-/** DataDome slide (captcha_solver/datadome.py _drag): about 60 moves a second on a bell-shaped speed curve (minimum
+/** DataDome slide: about 60 moves a second on a bell-shaped speed curve (minimum
  * jerk), 1.6 to 2.6 s, no overshoot, a little vertical wobble, a short rest before the release. DataDome refused the
  * GeeTest slide above (fast start, overshoot, about 1 s) on every real slider, 11 Dec 2026. */
 export function planGlide(from: Point, knob: Point, dist: number, rng: Rng, viewport?: Point): SlidePlan {

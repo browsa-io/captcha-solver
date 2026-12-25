@@ -1,4 +1,4 @@
-// Prosopo Procaptcha, ported from Browsa's in-session solver (services/task-runner/captcha_solver/prosopo.py). Since
+// Prosopo Procaptcha, ported from Browsa's in-session solver. Since
 // 22 Dec 2026 the widget is drawn in the page: an "I am human" checkbox in a shadow root under <prosopo-procaptcha>,
 // and the challenge, when one is served, in a dialog in the same shadow tree. A trusted visitor passes on the tick
 // (proof of work in the page). Otherwise: picture rounds ("Select all containing: horse", photos, Next), sent to
