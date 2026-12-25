@@ -15,7 +15,9 @@ export type Kind = 'recaptcha' | 'text' | 'geetest' | 'awswaf' | 'hcaptcha' | 't
   | 'captchafox'
   | 'friendly'
   | 'prosopo'
-  | 'yandex';
+  | 'yandex'
+  | 'arkose'
+  | 'gt4word' | 'gt4phrase';
 
 export interface KindInfo {
   name: string;
@@ -65,6 +67,9 @@ export const KIND_INFO: Record<Kind, KindInfo> = {
   friendly: { name: 'Friendly Captcha', credits: false },
   prosopo: { name: 'Prosopo Procaptcha', credits: true },
   yandex: { name: 'Yandex SmartCaptcha', credits: true },
+  arkose: { name: 'Arkose', credits: true },
+  gt4word: { name: 'GeeTest words', credits: true },
+  gt4phrase: { name: 'GeeTest phrases', credits: true },
 };
 export const KINDS = Object.keys(KIND_INFO) as Kind[];
 
@@ -183,9 +188,14 @@ const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
   // Turnstile (24 Dec 2026, Chrome for Testing headless with nothing attached, Trusted input, Cloudflare's forced-interactive test key): 15 of 15 clicks accepted by the widget, 0 wrong, median 5.6 s (3 visits passed with no click: not counted)
   'turnstile',
   // CaptchaFox (25 Dec 2026, Chrome for Testing headless, the live service, the vendor's own page, widget's own accepted state, no form, load under 25): 16 of 16, 0 wrong verdicts, median 10.5 s. Chrome only.
-  'captchafox'];
-const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha', 'gt4icon', 'yandex',
-  'turnstile', 'captchafox'];
+  'captchafox',
+  // GeeTest v4 phrase (25 Dec 2026, Chrome for Testing headless, the live service, GeeTest's v4 demo, its server's /demo/login verdict, load under 25): 16 of 16, 0 wrong verdicts, solve median 28 s (15 passed on the first picture). Chrome only. The word kind stayed off: 6 of 8, then out of reach.
+  'gt4phrase',
+  // Arkose (25 Dec 2026, Chrome for Testing headless, the live service, Arkose's own demo with its two non-production keys, the game's own completion screen, no form, load under 25): arrows (rocks) 16 of 16, median 23.3 s; tile (rotated) 16 of 16, median 15.9 s; 0 wrong verdicts (2 loads where Arkose's game frame never appeared not counted). Chrome only.
+  'arkose'];
+// Yandex SmartCaptcha and CaptchaFox in Firefox 162 (25 Dec 2026, headless, the live service, the vendors' own pages, widget's own accepted state, no form, load under 25): Yandex 16 of 16, 0 wrong verdicts, median 21.3 s; CaptchaFox 16 of 16, 0 wrong verdicts, median 9.5 s.
+// GeeTest v4 icons in Firefox 162 (25 Dec 2026, headless, the live service, GeeTest's v4 demo, /demo/login verdict, load under 25, the prompt that lists every icon first): 15 of 16 (the miss: timeout after 4 rounds), 0 wrong verdicts, solve median 34 s.
+const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha', 'turnstile', 'gt4phrase', 'arkose'];
 
 // Types shown in the panel and named in the store texts. A type joins this list only after it passed (see above);
 // the others keep their code, stay off and read as "not supported yet" to the person.

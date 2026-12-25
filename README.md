@@ -114,6 +114,20 @@ saying "Verification Success", a demo page whose server validates the GeeTest or
 on the server). Ticking a box or dragging a slider is not counted. Measured on a home connection with a fresh profile
 per attempt, which is a friendly case; your results depend on your connection and on each site's settings.
 
+### New in 0.6.1 (measured 25 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
+
+| Type | Accepted | median | On in |
+|---|---|---|---|
+| Arkose, two games on Arkose's own demo | 16 of 16 each | 23.3 s, 15.9 s | Chrome |
+| GeeTest v4 phrase | 16 of 16 | 28 s | Chrome |
+| Yandex SmartCaptcha (text task) | Firefox 16 of 16 | 21.3 s | Chrome and Firefox |
+| CaptchaFox | Firefox 16 of 16 | 9.5 s | Chrome and Firefox |
+| GeeTest v4 icons in order | Firefox 15 of 16 | 34 s | Chrome and Firefox |
+
+Counted on the widget's own pass state or the vendor's server verdict, 0 wrong verdicts in every batch. 30 types are on
+for a new install in Chrome, 23 in Firefox. Not supported yet: GeeTest word, DataDome, press and hold, Prosopo,
+Cloudflare's check page.
+
 ### New in 0.6.0 (measured 24 and 25 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
 
 | Type | Accepted | median | On in |
@@ -129,7 +143,7 @@ per attempt, which is a friendly case; your results depend on your connection an
 | CaptchaFox | 16 of 16 | 10.5 s | Chrome |
 
 Counted on the widget's own pass state, 0 wrong verdicts in every batch. hCaptcha's moving-letters puzzle and prompts in
-other languages are handled too. 28 types are on for a new install in Chrome, 20 in Firefox. Built and off, not
+other languages are handled too. 28 types were on for a new install in Chrome and 20 in Firefox in 0.6.0. Built and off, not
 supported: DataDome's slider (0 of 8 accepted), Prosopo, Cloudflare's check page, Press & hold (the site refuses the
 completed hold from a headless browser).
 

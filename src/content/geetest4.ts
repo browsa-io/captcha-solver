@@ -4,6 +4,8 @@
 //   gt4match   IconCrush: what is on each tile (its icon's picture address) -> GeeTestGridTask -> click two tiles
 //   gt4gobang  gobang: each cell's ball -> GeeTestGridTask -> click the ball, then the empty cell
 //   gt4icon    icons in order: GeeTest's picture and reference icons (its files) -> GeeTestIconTask -> clicks, Confirm
+//   gt4word    Chinese characters in order (references drawn in a font) -> GeeTestWordTask -> clicks, Confirm
+//   gt4phrase  the picture's characters in the order of the phrase they make (no references) -> GeeTestWordTask
 //   gt4nine    nine photos: GeeTest's 3 x 3 picture file and the reference icon -> GeeTestNineTask -> clicks, Confirm
 //   gt4svg     matching shape: the panel's three animation frames, drawn from GeeTest's own SVG in the page (no
 //              screenshot), and the reference -> GeeTestShapeTask -> the tile clicked while its frame shows, Confirm
@@ -12,8 +14,8 @@ import type { Kind } from '../lib/config';
 import { report, solveTask } from '../lib/msg';
 import { boxOf, click, clickBox, hover, idle, rng, sleep, visible, type Box } from '../lib/input';
 
-export type Gt4Kind = 'gt4match' | 'gt4gobang' | 'gt4icon' | 'gt4nine' | 'gt4svg';
-export const GT4_KINDS: Gt4Kind[] = ['gt4match', 'gt4gobang', 'gt4icon', 'gt4nine', 'gt4svg'];
+export type Gt4Kind = 'gt4match' | 'gt4gobang' | 'gt4icon' | 'gt4nine' | 'gt4svg' | 'gt4word' | 'gt4phrase';
+export const GT4_KINDS: Gt4Kind[] = ['gt4match', 'gt4gobang', 'gt4icon', 'gt4nine', 'gt4svg', 'gt4word', 'gt4phrase'];
 
 const BUDGET_S = 80;
 const TRIES = 4;
@@ -30,7 +32,7 @@ const urlOf = (el: Element | null) => {
 };
 
 /** The puzzle GeeTest's v4 panel holds (it is in the page, hidden, before the button is clicked): 'geetest' for the
- * slide (and the one-click check), a gt4 kind, 'other' for a kind not solved here (word and phrase, Chinese only),
+ * slide (and the one-click check), a gt4 kind, 'other' for a kind not solved here,
  * '' when there is no panel. */
 export function panelKind(doc: Document = document): Kind | 'other' | '' {
   const sub = doc.querySelector('.geetest_subitem');
@@ -40,7 +42,10 @@ export function panelKind(doc: Document = document): Kind | 'other' | '' {
   if (has(sub, 'geetest_winlinze')) return 'gt4gobang';
   if (has(sub, 'geetest_nine')) return 'gt4nine';
   if (has(sub, 'geetest_svg')) return 'gt4svg';
-  if (has(sub, 'geetest_click')) return /\/(word|phrase)\//.test(urlOf(sub.querySelector('.geetest_bg'))) ? 'other' : 'gt4icon';
+  if (has(sub, 'geetest_click')) {
+    const m = /\/(word|phrase)\//.exec(urlOf(sub.querySelector('.geetest_bg')));
+    return m ? (m[1] === 'word' ? 'gt4word' : 'gt4phrase') : 'gt4icon';
+  }
   return 'other';
 }
 
@@ -185,18 +190,20 @@ async function roundGrid(kind: 'gt4match' | 'gt4gobang'): Promise<Round> {
   return { acted: true, note: `${a} -> ${b}` };
 }
 
-async function roundIcon(ctx: Ctx): Promise<Round> {
+/** Icons, words and phrases: the same click panel; phrase has no references. */
+async function roundIcon(ctx: Ctx, kind: 'gt4icon' | 'gt4word' | 'gt4phrase'): Promise<Round> {
   const sub = document.querySelector('.geetest_subitem');
   const bgEl = sub && sub.querySelector('.geetest_bg');
   const refs = Array.from(document.querySelectorAll<HTMLImageElement>('.geetest_ques_tips img')).map((i) => i.getAttribute('src') || '');
-  if (!bgEl || !visible(bgEl) || !refs.length) return { acted: false, note: 'picture or references not read' };
-  const [bg, ...rs] = await Promise.all([file(ctx, 'gt4icon', urlOf(bgEl)), ...refs.map((u) => file(ctx, 'gt4icon', u))]);
+  if (!bgEl || !visible(bgEl) || (kind !== 'gt4phrase' && !refs.length)) return { acted: false, note: 'picture or references not read' };
+  const [bg, ...rs] = await Promise.all([file(ctx, kind, urlOf(bgEl)), ...refs.map((u) => file(ctx, kind, u))]);
   if (!bg || rs.some((x) => !x)) return { acted: false, note: 'picture_fetch' };
   const size = await dims(bg);
   if (!size) return { acted: false, note: 'picture not decoded' };
   // GeeTest files each reference under its category ('.../icon/20260825/boats_watercraft/<hash>.png')
   const hints = refs.map((u) => { const p = u.split('/'); return /\/icon\//.test(u) && p.length > 2 ? p[p.length - 2].replace(/_/g, ' ') : ''; });
-  const r = await solveTask('gt4icon', { type: 'GeeTestIconTask', image: bg, references: rs, hints });
+  const r = await solveTask(kind, kind === 'gt4icon' ? { type: 'GeeTestIconTask', image: bg, references: rs, hints }
+    : { type: 'GeeTestWordTask', image: bg, references: rs });
   if (r.errorId) return { acted: false, note: 'api', error: r.errorCode || 'api' };
   const bb = boxOf(bgEl);
   const kx = bb[2] / size[0], ky = bb[3] / size[1];
@@ -207,7 +214,7 @@ async function roundIcon(ctx: Ctx): Promise<Round> {
     await idle(0.35, 0.8);
   }
   await submit();
-  return { acted: true, note: `${refs.length} icons` };
+  return { acted: true, note: `${(r.solution.points as number[][]).length} points` };
 }
 
 async function roundNine(ctx: Ctx): Promise<Round> {
@@ -362,7 +369,7 @@ export async function solveGt4(ctx: Ctx, kind: Gt4Kind, open: boolean): Promise<
     await idle(0.8, 1.5);
     rounds++;
     const rd = kind === 'gt4match' || kind === 'gt4gobang' ? await roundGrid(kind)
-      : kind === 'gt4icon' ? await roundIcon(ctx) : kind === 'gt4nine' ? await roundNine(ctx) : await roundSvg(ctx);
+      : kind === 'gt4icon' || kind === 'gt4word' || kind === 'gt4phrase' ? await roundIcon(ctx, kind) : kind === 'gt4nine' ? await roundNine(ctx) : await roundSvg(ctx);
     report(kind, 'round', { n: rounds, error: rd.error || '' });
     if (rd.error) {
       if (rd.error !== 'ERROR_CAPTCHA_UNSOLVABLE') return { solved: false, reason: rd.error.toLowerCase(), rounds };

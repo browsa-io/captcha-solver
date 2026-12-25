@@ -259,7 +259,18 @@ async function frameOffset(tabId: number, frameId: number, frameUrl = '', depth 
   }
   if (!frameUrl) return null;
   const r = await chrome.tabs.sendMessage(tabId, { cmd: 'iframeRect', url: frameUrl }, { frameId: 0 }).catch(() => null);
-  return r ? [r.x, r.y] : null;
+  return r ? [r.x, r.y] : nestedOffset(tabId, frameUrl, depth);
+}
+
+// A frame inside a frame (Arkose's game frame in its enforcement frame), without webNavigation: every frame is asked,
+// the one holding the iframe answers with its rect and its own address, which is looked up the same way up to the top.
+async function nestedOffset(tabId: number, url: string, depth: number): Promise<[number, number] | null> {
+  if (depth > 6) return null;
+  const r = await chrome.tabs.sendMessage(tabId, { cmd: 'iframeRect', url, all: true }).catch(() => null);
+  if (!r || typeof r.x !== 'number') return null;
+  if (r.top) return [r.x, r.y];
+  const up = await nestedOffset(tabId, String(r.href || ''), depth + 1);
+  return up ? [up[0] + r.x, up[1] + r.y] : null;
 }
 
 async function capture(sender: chrome.runtime.MessageSender, boxes: number[][], dpr: number, frameUrl: string) {

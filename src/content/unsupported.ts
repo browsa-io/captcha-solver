@@ -1,6 +1,6 @@
 // Captchas the extension knows by sight but does not solve, so the Solve button can say so instead of doing
-// nothing. Read only, and only when the person presses Solve. Arkose (FunCaptcha) is never solved: it guards
-// sign-up, sign-in and account-recovery pages, by decision.
+// nothing. Read only, and only when the person presses Solve. Arkose (FunCaptcha) is named here when its game frame
+// did not answer (its own kind, arkose.ts, is off by default since the 25 Dec 2026 decision to build a solver).
 import { deepAll } from '../lib/dom';
 
 const FRAME_HOSTS: Array<[RegExp, string]> = [

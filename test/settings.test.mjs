@@ -26,12 +26,12 @@ test('defaults: every type solves by itself once it is on; one extra try after 3
 test('listed types are on for a new install; the rest are off until they pass', () => {
   for (const k of C.KINDS) assert.equal(C.DEFAULTS.types[k], C.LISTED.includes(k), k);
   assert.deepEqual(C.LISTED, ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha', 'hcaptcha', 'rcaudio', 'gt4icon', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg',
-    'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio', 'smslide', 'lemin', 'arcaptcha', 'friendly', 'yandex', 'turnstile', 'captchafox']);
+    'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio', 'smslide', 'lemin', 'arcaptcha', 'friendly', 'yandex', 'turnstile', 'captchafox', 'gt4phrase', 'arkose']);
   for (const k of ['cybersiara', 'presshold', 'cfchallenge', 'datadome']) assert.equal(C.listed(k), false, k);
   // the list is per browser: in Firefox reCAPTCHA (under the bar in a driven Firefox), AWS WAF (no puzzle shown) wait;
   // Tencent and the right-click kinds passed there (0.4.1), GeeTest v4's four puzzles too (0.4.2)
-  assert.deepEqual(F.LISTED, ['text', 'geetest', 'altcha', 'hcaptcha', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha',
-    'gslider', 'gclick', 'gaudio', 'smslide', 'lemin', 'arcaptcha', 'friendly']);
+  assert.deepEqual(F.LISTED, ['text', 'geetest', 'altcha', 'hcaptcha', 'gt4icon', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha',
+    'gslider', 'gclick', 'gaudio', 'smslide', 'lemin', 'arcaptcha', 'friendly', 'yandex', 'captchafox']);
   for (const k of F.KINDS) assert.equal(F.DEFAULTS.types[k], F.LISTED.includes(k), 'firefox ' + k);
   assert.equal(F.gate(F.merge(F.DEFAULTS, { apiKey: 'agt_live_x', types: { recaptcha: true } }), 'recaptcha', 'a.com'), '', 'one switch away in Firefox');
   assert.equal(C.gate(cfg(), 'text', 'a.com'), '', 'picture text: on for a new install (the site is still asked first)');

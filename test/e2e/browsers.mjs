@@ -52,6 +52,7 @@ let CHROME_UA = process.env.CHROME_UA || '';
 // Anywhere else (this Mac) every browser is headless, whatever the environment says.
 const IN_CONTAINER = process.platform === 'linux' && fs.existsSync('/.dockerenv') && !!process.env.DISPLAY;
 // REAL_WINDOW=1: one visible window on this Mac, allowed by the owner on 22 Nov 2026 (11:00 UTC) for the final checks only
+// and on 25 Dec 2026 for the headed measurement of datadome, presshold and prosopo
 const WINDOWED = (IN_CONTAINER && process.env.XVFB_HEADED === '1') || process.env.REAL_WINDOW === '1';
 
 async function startChrome({ proxyPort, ext, headed }) {
@@ -63,10 +64,11 @@ async function startChrome({ proxyPort, ext, headed }) {
     ignoreDefaultArgs: ['--enable-automation', '--disable-extensions'],
     // headless Chrome says "HeadlessChrome" in its user agent; a person's Chrome does not, so the test browser wears
     // the same version's ordinary string (the browser, its version and platform are unchanged)
-    args: [...(WINDOWED ? ['--window-size=1280,900', '--disable-gpu'] : ['--headless=new']), `--user-agent=${CHROME_UA}`, `--disable-extensions-except=${ext}`, `--load-extension=${ext}`,
+    // (on this Mac a small real window at the top-left, its own GPU and size: owner, 25 Dec 2026, one window at a time)
+    args: [...(!WINDOWED ? ['--headless=new'] : IN_CONTAINER ? ['--window-size=1280,900', '--disable-gpu'] : ['--window-position=0,0']), `--user-agent=${CHROME_UA}`, `--disable-extensions-except=${ext}`, `--load-extension=${ext}`,
       ...(proxyPort ? [`--proxy-server=http://127.0.0.1:${proxyPort}`, '--proxy-bypass-list=<-loopback>'] : ['--disable-blink-features=AutomationControlled']),
-      '--window-size=1100,800', '--no-first-run', '--disable-search-engine-choice-screen'],
-    viewport: { width: 1100, height: 720 },
+      WINDOWED && !IN_CONTAINER ? '--window-size=1100,720' : '--window-size=1100,800', '--no-first-run', '--disable-search-engine-choice-screen'],
+    viewport: WINDOWED && !IN_CONTAINER ? null : { width: 1100, height: 720 },
   });
   let sw = ctx.serviceWorkers()[0];
   // a browser left open keeps the test process (and a build job) alive for hours

@@ -32,6 +32,7 @@ import { runFriendly, isFrcFrame } from './friendly';
 import { runProsopo, runProsopoFrame, isProsopoFrame } from './prosopo';
 import { solveThis } from './generic';
 import { runYandex, isYandexFrame } from './yandex';
+import { runArkose, isArkoseFrame } from './arkose';
 
 export interface StartOpts { verified?: boolean; sig?: string; anchor?: [number, number, number, number] | null }
 
@@ -143,10 +144,10 @@ async function start() {
     }
     if (m.cmd === 'iframeRect') {
       const f = frameEl(String(m.url || ''));
-      if (!f) { reply(null); return; }
+      if (!f) { if (!m.all) reply(null); return; }     // asked of every frame: only the one holding it answers
       const r = f.getBoundingClientRect();
       const s = getComputedStyle(f);
-      reply({ x: r.left + f.clientLeft + parseFloat(s.paddingLeft || '0'), y: r.top + f.clientTop + parseFloat(s.paddingTop || '0') });
+      reply({ x: r.left + f.clientLeft + parseFloat(s.paddingLeft || '0'), y: r.top + f.clientTop + parseFloat(s.paddingTop || '0'), href: location.href, top: ctx.isTop });
       return;
     }
     (handlers[m.cmd] || []).forEach((f) => f(m));
@@ -182,6 +183,7 @@ async function start() {
   if (isYandexFrame(u)) return void runYandex(ctx);
   if (isProsopoFrame(u)) return void runProsopoFrame(ctx);
   if (isFrcFrame(u)) return void runFriendly(ctx);
+  if (isArkoseFrame(u)) return void runArkose(ctx);
   watchTurnstileHost(ctx);
   // tiny frames (ads, trackers) hold none of these
   if (!ctx.isTop && (window.innerWidth < 120 || window.innerHeight < 60)) return;

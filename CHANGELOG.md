@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.1 (25 Dec 2026)
+
+One release over 0.5.1, the last published version (0.5.2 and 0.6.0 were prepared but never published; their changes are
+here and in 0.6.0 below). No new permission, no change to what a solve sends (the manifests differ from 0.5.1 in the
+version number only). Numbers are from the vendor's own page, headless, the live service, counted on the widget's own
+pass state or the vendor's server verdict, no form pressed.
+
+- **New on by default in Chrome**: Arkose puzzles, two games on Arkose's own demo, 16 of 16 each (median 23.3 s and
+  15.9 s); GeeTest v4 phrase 16 of 16 (28 s). 0 wrong verdicts.
+- **New on by default in Firefox**: Yandex SmartCaptcha 16 of 16 (21.3 s), CaptchaFox 16 of 16 (9.5 s), GeeTest v4 icons
+  in order 15 of 16 (34 s). 0 wrong verdicts.
+- **Types on by default**: 30 in Chrome (was 28), 23 in Firefox (was 20), counted as in 0.5.0 (32 and 25 kinds in the
+  extension's own list).
+- **Not supported yet**: GeeTest word, DataDome, press and hold, Prosopo, Cloudflare's check page.
+
 ## 0.6.0 (25 Dec 2026)
 
 One release over 0.5.1, the last published version. 0.5.2 was prepared but never published; its changes are here. No new

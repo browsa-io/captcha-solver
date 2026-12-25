@@ -30,8 +30,9 @@ test('the v4 panel kind from its classes (the panel is in the page before the bu
   assert.equal(G4.panelKind(panel('geetest_svg')), 'gt4svg');
   assert.equal(G4.panelKind(panel('geetest_slide')), 'geetest');
   assert.equal(G4.panelKind(panel('geetest_click', '<div class="geetest_bg" style="background-image:url(https://static.geetest.com/x/icon/1/a.jpg)"></div>')), 'gt4icon');
-  // the Chinese-only word and phrase puzzles are not solved here
-  assert.equal(G4.panelKind(panel('geetest_click', '<div class="geetest_bg" style="background-image:url(https://static.geetest.com/x/word/1/a.jpg)"></div>')), 'other');
+  // the Chinese-only word and phrase puzzles: the same click panel, told apart by the picture's path
+  assert.equal(G4.panelKind(panel('geetest_click', '<div class="geetest_bg" style="background-image:url(https://static.geetest.com/x/word/1/a.jpg)"></div>')), 'gt4word');
+  assert.equal(G4.panelKind(panel('geetest_click', '<div class="geetest_bg" style="background-image:url(https://static.geetest.com/x/phrase/1/a.jpg)"></div>')), 'gt4phrase');
   // a hashed class alone is not the kind
   assert.equal(G4.panelKind(panel('geetest_match_ab12')), 'other');
 });
@@ -46,7 +47,7 @@ test('a page that copies the class names: read as a panel, but nothing starts by
   const doc = page('geetest4-lookalike.html').window.document;
   assert.equal(G4.panelKind(doc), 'gt4match');
   const scripts = Array.from(doc.scripts).map((s) => s.src);
-  for (const k of ['gt4match', 'gt4gobang', 'gt4icon', 'gt4nine', 'gt4svg']) {
+  for (const k of G4.GT4_KINDS) {
     assert.equal(O.providerScripts(k, scripts), false, k);
     assert.equal(O.providerScripts(k, ['https://static.geetest.com/v4/gt4.js']), true, k);
     assert.equal(O.providerScripts(k, ['https://static.geetest.com.example/v4/gt4.js', 'https://cdn.example/static.geetest.com/gt4.js']), false, k);
@@ -58,7 +59,7 @@ test('a page that copies the class names: read as a panel, but nothing starts by
 });
 
 test('pictures are fetched only from GeeTest\'s own static hosts, for these kinds', () => {
-  for (const k of ['gt4match', 'gt4gobang', 'gt4icon', 'gt4nine', 'gt4svg']) {
+  for (const k of G4.GT4_KINDS) {
     assert.ok(O.fileAllowed(k, 'https://static.geetest.com/captcha_v4/policy/x/nine/1/a.jpg'), k);
     assert.equal(O.fileAllowed(k, 'http://static.geetest.com/a.jpg'), false, k);
     assert.equal(O.fileAllowed(k, 'https://static.geetest.com.evil.example/a.jpg'), false, k);

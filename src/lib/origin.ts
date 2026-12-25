@@ -16,6 +16,7 @@ export const PROVIDER_FRAMES: Partial<Record<Kind, (u: string) => boolean>> = {
   rcaudio: (u) => https(u) && /^(www\.)?(google\.com|recaptcha\.net)$/.test(host(u)) && /\/recaptcha\/(api2|enterprise)\//.test(u),
   mtcaptcha: (u) => https(u) && /(^|\.)mtcaptcha\.com$/.test(host(u)) && /\/mtcv1\/client\/iframe\.html/.test(u),
   yandex: (u) => https(u) && /^(captcha-api\.yandex\.(ru|com)|smartcaptcha\.yandexcloud\.net|smartcaptcha\.cloud\.yandex\.ru|smartcaptcha\.yandex\.cloud)$/.test(host(u)),
+  arkose: (u) => https(u) && /(^|\.)(arkoselabs\.com|funcaptcha\.com)$/.test(host(u)),
 };
 
 /** true / false for a kind that lives in a provider frame; null for a kind drawn in the page (checked by scripts). */
@@ -42,6 +43,7 @@ export const SCRIPT_HOSTS: Partial<Record<Kind, RegExp>> = {
   lemin: /(^|\.)leminnow\.com$/,
   arcaptcha: /(^|\.)arcaptcha\.(co|ir)$/,
   prosopo: /(^|\.)prosopo\.io$/,
+  gt4word: GEETEST, gt4phrase: GEETEST,
 };
 
 // Hosts the background may fetch a captcha's own picture (or sound) files from, per kind: the provider's static
@@ -55,6 +57,7 @@ export const FILE_HOSTS: Partial<Record<Kind, RegExp>> = {
   dxrotate: /(^|\.)dingxiang-inc\.com$/,
   cybersiara: /(^|\.)mycybersiara\.com$/,
   smslide: SHUMEI,
+  gt4word: GEETEST_FILES, gt4phrase: GEETEST_FILES,
 };
 
 /** May the background fetch this file for a solve of this kind? https and the kind's own hosts only. */
