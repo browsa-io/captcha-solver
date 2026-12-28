@@ -91,12 +91,8 @@ test('config: host lists normalized, server address checked', () => {
   assert.equal(C.apiBaseProblem('captcha.browsa.io'), 'server_not_address');
   assert.equal(C.KINDS.length, 45);
   // the 0.4.0 generic kinds: started only from the right-click; slider, click in order and audio passed their bar
-  // (Chrome 9 Dec, Firefox 10 Dec); question in words is off until measured and says so in words
+  // (Chrome 9 Dec, Firefox 10 Dec); question in words passed on its own lab page (28 Dec 2026)
   for (const k of ['gclick', 'gslider', 'gaudio', 'gquestion']) assert.equal(C.KIND_INFO[k].manual, true, k);
-  for (const k of ['gslider', 'gclick', 'gaudio']) assert.equal(C.DEFAULTS.types[k], true, k);
-  for (const k of ['gquestion']) {
-    assert.equal(C.DEFAULTS.types[k], false, k);
-    assert.equal(C.gate({ ...C.DEFAULTS, apiKey: 'k' }, k, 'a.com'), 'experimental_off', k);
-  }
+  for (const k of ['gslider', 'gclick', 'gaudio', 'gquestion']) assert.equal(C.DEFAULTS.types[k], true, k);
   for (const k of C.KINDS) assert.equal(typeof C.DEFAULTS.types[k], 'boolean');
 });

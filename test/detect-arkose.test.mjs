@@ -61,9 +61,9 @@ test('verdict: solved only on the game\'s own completion; Try again is a refusal
   assert.equal(A.present(), false);
 });
 
-test('on for a new install in Chrome once measured (16 of 16 per game); not yet in Firefox', async () => {
+test('on for a new install in Chrome once measured (16 of 16 per game); in Firefox since 28 Dec (15 of 16)', async () => {
   const F = await load('src/lib/config.ts', { target: 'firefox' });
   assert.equal(C.DEFAULTS.types.arkose, true);
-  assert.equal(F.DEFAULTS.types.arkose, false);
+  assert.equal(F.DEFAULTS.types.arkose, true);
   assert.equal(C.KIND_INFO.arkose.credits, true);
 });

@@ -39,3 +39,13 @@ body.options .mini { font-size: 13px; }
 
 body.options .foot { padding: 4px 2px; }
 @media (max-width: 520px) { .pair { grid-template-columns: 1fr; } }
+
+.acct { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.acct code { color: var(--ink-2); }
+.acct input { flex: 1; min-width: 200px; min-height: 34px; padding: 6px 9px; border-radius: var(--r); border: 1px solid var(--control); background: var(--sunken); color: var(--ink); }
+.acct .privacy { margin-left: auto; color: var(--green); }
+.tools { display: flex; gap: 8px; align-items: center; }
+.tools input { flex: 1; min-width: 0; min-height: 30px; padding: 4px 9px; border-radius: var(--r); border: 1px solid var(--control); background: var(--sunken); color: var(--ink); }
+.grid thead th:nth-child(2), .grid thead th:nth-child(3) { width: 64px; }
+.grid thead th { position: sticky; top: 0; background: var(--sheet); }
+tr[hidden] { display: none; }

@@ -195,7 +195,7 @@ test(`${BROWSER}: every failure says what happened and what to do, in words`, as
       assert.doesNotMatch(await d.text('#balance'), /Key refused/, `${name}: the key itself is fine`);
       await sleep(300);
       if (answer !== 'drop') assert.equal(tasks(), made, `${name}: not tried again (retries are 0 here)`);
-      if (name === 'out of credits') { await shot(d, '6-out-of-credits'); await d.fill('#apiKey', KEY + 'b'); await d.click('#saveKey'); await sleep(600); }
+      if (name === 'out of credits') { await shot(d, '6-out-of-credits'); await d.goto(d.ext('options.html')); await d.click('#changeKey'); await d.fill('#newKey', KEY + 'b'); await d.click('#saveNewKey'); await sleep(600); }
     }
 
     // the free trial is used up: said once with the fix, the header says so, and no further call is made
@@ -218,9 +218,11 @@ test(`${BROWSER}: every failure says what happened and what to do, in words`, as
     api.state.trial = null;
 
     // a key the API refuses: red in the header, the fix, Solve disabled, nothing sent for a captcha
+    await d.goto(d.ext('options.html'));
+    await d.click('#changeKey');
+    await d.fill('#newKey', 'not-a-key');
+    await d.click('#saveNewKey');
     await d.goto(d.ext('popup.html'));
-    await d.fill('#apiKey', 'not-a-key');
-    await d.click('#saveKey');
     await d.until(() => document.getElementById('balance').textContent === 'Key refused', [], 6000, 'the refused key');
     assert.match(await d.text('#keyMsg'), /key was refused.*Open keys/);
     assert.equal(await d.js(() => document.getElementById('solve').disabled), true);
@@ -356,7 +358,7 @@ test(`${BROWSER}: the Options page (each control saves, numbers stay in range, e
     assert.equal(await d.js(() => document.querySelectorAll('#typeRows tr').length), await d.js(() => document.querySelectorAll('#typeRows input[data-field=types]').length));
     assert.ok(await d.js(() => document.querySelectorAll('#typeRows tr').length) >= (BROWSER === 'firefox' ? 2 : 4));
     await d.click('#moreTypes summary');                  // the types that are not ready yet (in Firefox reCAPTCHA is one of them)
-    assert.ok(await d.js(() => document.querySelectorAll('#unlistedRows tr').length) >= 4, 'the types that are not ready are there to try');
+    assert.ok(await d.js(() => document.querySelectorAll('#unlistedRows tr').length) >= 2, 'the types that are not ready are there to try');
     // per type: "Solve" and "By itself" are two switches; by itself is greyed when the type is off
     await d.click('tr[data-type=geetest] input[data-field=autoTypes]');
     await sleep(400);

@@ -140,9 +140,6 @@
   "t_solve_refused": {
     "message": "Your key was refused"
   },
-  "l_types": {
-    "message": "Captcha types"
-  },
   "hint_presshold": {
     "message": "Press & hold needs Trusted input (Options)."
   },
@@ -619,5 +616,50 @@
   },
   "perm_debugger_why": {
     "message": "Sends real pointer and key events. Nothing is read through it."
+  },
+  "o_this_site": {
+    "message": "This site"
+  },
+  "a_manage": {
+    "message": "Manage"
+  },
+  "n_types_on": {
+    "message": "$1 types on"
+  },
+  "a_more": {
+    "message": "More"
+  },
+  "a_less": {
+    "message": "Less"
+  },
+  "st_ready": {
+    "message": "Ready"
+  },
+  "st_last": {
+    "message": "$1 in $2 s, $3 ago"
+  },
+  "st_last_plain": {
+    "message": "$1, $2 ago"
+  },
+  "o_account": {
+    "message": "Account"
+  },
+  "a_change_key": {
+    "message": "Change"
+  },
+  "o_filter": {
+    "message": "Filter types"
+  },
+  "a_all_on": {
+    "message": "All on"
+  },
+  "a_all_off": {
+    "message": "All off"
+  },
+  "o_key_none": {
+    "message": "No key saved"
+  },
+  "l_key_new": {
+    "message": "New API key"
   }
 }

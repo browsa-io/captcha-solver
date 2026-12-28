@@ -47,7 +47,11 @@ function typeRow(k: Kind): HTMLTableRowElement {
 
 const lines = (v: string) => v.split(/[\s,]+/).filter(Boolean);
 
+const maskKey = (k: string) => k ? k.slice(0, 9) + '••••' + k.slice(-4) : t('o_key_none');
+
 function render() {
+  $('keyMasked').textContent = maskKey(cfg.apiKey);
+  $('changeKey').hidden = false;
   for (const tr of Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[data-type]'))) {
     const k = tr.dataset.type as Kind;
     tr.querySelectorAll<HTMLInputElement>('input').forEach((i) => {
@@ -109,6 +113,24 @@ async function main() {
   });
   number('retries');
   number('retryDelay');
+  $('changeKey').addEventListener('click', () => { $('keyEdit').hidden = false; $('newKey').focus(); });
+  $('saveNewKey').addEventListener('click', async () => {
+    const v = $<HTMLInputElement>('newKey').value.trim();
+    if (!v) return;
+    $<HTMLInputElement>('newKey').value = '';
+    $('keyEdit').hidden = true;
+    await update({ apiKey: v });                     // the background checks the new key (storage change)
+  });
+  $('newKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('saveNewKey').click(); });
+  $('typeFilter').addEventListener('input', (e) => {
+    const q = (e.target as HTMLInputElement).value.trim().toLowerCase();
+    document.querySelectorAll<HTMLTableRowElement>('#typeRows tr, #unlistedRows tr').forEach((tr) => {
+      tr.hidden = !!q && !KIND_INFO[tr.dataset.type as Kind].name.toLowerCase().includes(q);
+    });
+  });
+  const all = (on: boolean) => update({ types: Object.fromEntries(KINDS.map((k) => [k, !listed(k) || (IS_FIREFOX && KIND_INFO[k].trusted) ? cfg.types[k] : on])) as Config['types'] });
+  $('allOn').addEventListener('click', () => all(true));
+  $('allOff').addEventListener('click', () => all(false));
   $('button').addEventListener('change', (e) => update({ button: (e.target as HTMLSelectElement).value as ButtonPos }));
   document.querySelectorAll<HTMLInputElement>('input[name=siteMode]').forEach((r) => {
     r.addEventListener('change', () => { if (r.checked) void update({ siteMode: r.value as Config['siteMode'] }); });

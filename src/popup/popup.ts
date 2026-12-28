@@ -13,6 +13,8 @@ let cfg: Config;
 let host = '';
 let keyState: KeyState | null = null;
 let wantKeyField = false;
+let logOpen = false;
+let logRows: LogRow[] = [];
 
 function ago(at: number): string {
   const s = Math.max(0, Math.round((Date.now() - at) / 1000));
@@ -21,8 +23,6 @@ function ago(at: number): string {
   if (s < 86400) return Math.round(s / 3600) + 'h';
   return Math.round(s / 86400) + 'd';
 }
-
-function maskKey(k: string) { return k ? k.slice(0, 9) + '••••' + k.slice(-4) : ''; }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -73,11 +73,21 @@ function detail(r: LogRow): HTMLElement | null {
 
 async function renderLog() {
   const got = await chrome.storage.local.get('log');
-  const rows = (got.log as LogRow[]) || [];
+  logRows = (got.log as LogRow[]) || [];
+  drawLog();
+}
+
+function drawLog() {
+  const rows = logRows;
   const ol = $('log');
   ol.replaceChildren();
+  ol.classList.toggle('open', logOpen);
+  const more = $('moreLog');
+  more.hidden = rows.length <= 3;
+  more.textContent = t(logOpen ? 'a_less' : 'a_more');
+  more.setAttribute('aria-expanded', String(logOpen));
   if (!rows.length) { ol.append(el('li', 'empty', t('log_empty'))); return; }
-  for (const r of rows.slice(0, 25)) {
+  for (const r of rows.slice(0, logOpen ? 25 : 3)) {
     const li = document.createElement('li');
     const v = VERDICTS[r.verdict] || VERDICTS.failed;
     li.append(el('span', 't', ago(r.at)), el('span', 'w', `${nameOf(String(r.kind), r.label)} · ${r.host}`),
@@ -93,11 +103,8 @@ function renderKey() {
   const has = !!cfg.apiKey;
   const st = has ? keyState?.state || 'unknown' : 'none';
   $('onboard').hidden = has || wantKeyField;
-  $('keyBox').hidden = !has && !wantKeyField;
-  const key = $<HTMLInputElement>('apiKey');
-  key.placeholder = has ? maskKey(cfg.apiKey) : t('ph_key');
-  $('keyRow').classList.toggle('set', has);
-  $('keyRow').classList.toggle('bad', st === 'refused');
+  $('keyBox').hidden = has || !wantKeyField;
+  $<HTMLInputElement>('apiKey').placeholder = t('ph_key');
   const msg = $('keyMsg');
   msg.replaceChildren();
   msg.className = 'keymsg';
@@ -116,24 +123,20 @@ function renderKey() {
 }
 
 function renderTypes() {
-  const box = $('types');
-  if (box.querySelectorAll('label').length === 0) {
-    for (const k of KINDS.filter((x) => listed(x) || cfg.types[x])) {
-      const label = el('label', '');
-      const i = el('input', '') as HTMLInputElement;
-      i.type = 'checkbox';
-      i.dataset.type = k;
-      const na = IS_FIREFOX && !!KIND_INFO[k].trusted;
-      if (na) { i.disabled = true; label.classList.add('na'); label.title = t('t_no_trusted_firefox'); }
-      i.addEventListener('change', () => update({ types: { ...cfg.types, [k]: i.checked } }));
-      label.append(i, el('span', '', KIND_INFO[k].name));
-      box.append(label);
-    }
-  }
-  box.querySelectorAll<HTMLInputElement>('input').forEach((i) => { i.checked = cfg.types[i.dataset.type as Kind] && !i.disabled; });
+  const on = KINDS.filter((k) => cfg.types[k] && !(IS_FIREFOX && KIND_INFO[k].trusted)).length;
+  $('typeCount').textContent = t('n_types_on', on);
   const hint = $('typeHint');
   hint.hidden = !(cfg.types.presshold && !cfg.trustedInput && !IS_FIREFOX);
   hint.textContent = t('hint_presshold');
+}
+
+/** The one line of state under the host: what the button just said, else the last solve on this page. */
+function stateLine(): string {
+  if (!cfg.apiKey) return '';
+  const last = logRows.find((r) => r.host === host);
+  if (!last) return t('st_ready');
+  const v = VERDICTS[last.verdict] || VERDICTS.failed;
+  return last.seconds ? t('st_last', t(v.label), last.seconds.toFixed(1), ago(last.at)) : t('st_last_plain', t(v.label), ago(last.at));
 }
 
 function render() {
@@ -149,6 +152,9 @@ function render() {
   renderTypes();
   $('siteRow').hidden = !host;
   $('host').textContent = host;
+  $('host').title = host;
+  $('host').hidden = !host;
+  if (!busy) status('');
   $<HTMLInputElement>('skipSite').checked = hostSkipped(host, cfg.skip);
   $<HTMLInputElement>('textSite').checked = hostIn(host, cfg.textSites);
   const st = keyState?.state;
@@ -162,10 +168,10 @@ async function update(c: Partial<Config>) {
   render();
 }
 
+let busy = '';
 function status(text: string) {
-  const s = $('status');
-  s.textContent = text;
-  s.hidden = !text;
+  busy = text;
+  $('status').textContent = text || stateLine();
 }
 
 async function main() {
@@ -178,7 +184,7 @@ async function main() {
   ($('getKey') as HTMLAnchorElement).href = tagged(LINKS.signup, 'popup');
   tagLinks(document, 'popup');                       // the footer's Help link
   render();
-  void renderLog();
+  void renderLog().then(() => status(busy));
   if (cfg.apiKey) void chrome.runtime.sendMessage({ cmd: 'balance' }).catch(() => null);   // re-check the key now
 
   $('enabled').addEventListener('change', (e) => update({ enabled: (e.target as HTMLInputElement).checked }));
@@ -215,6 +221,8 @@ async function main() {
     void update({ textSites, textNo: cfg.textNo.filter((s) => s !== host) });
   });
   $('openOptions').addEventListener('click', () => { void chrome.runtime.openOptionsPage(); });
+  $('manageTypes').addEventListener('click', () => { void chrome.tabs.create({ url: chrome.runtime.getURL('options.html#h-types') }); });
+  $('moreLog').addEventListener('click', () => { logOpen = !logOpen; drawLog(); });
   $('solve').addEventListener('click', async () => {
     if (tab?.id === undefined) return;
     const b = $<HTMLButtonElement>('solve');
@@ -229,7 +237,7 @@ async function main() {
     setTimeout(() => status(''), 8000);
   });
   chrome.storage.onChanged.addListener((ch) => {
-    if (ch.log) void renderLog();
+    if (ch.log) void renderLog().then(() => status(busy));
     if (ch.keyState) { keyState = (ch.keyState.newValue as KeyState) || null; render(); }
     if (ch.config) void load().then((c) => { cfg = c; render(); });
   });

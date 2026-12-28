@@ -117,22 +117,34 @@ test('IconCaptcha against mocked API replies: {slot, count} is clicked, errors a
   assert.deepEqual(I.pointFor({ errorId: 1, errorCode: 'ERROR_TASK_TYPE_NOT_SUPPORTED' }, box), { why: 'error_task_type_not_supported' });
   assert.deepEqual(I.pointFor({ errorId: 0, solution: { slot: 9, count: 5 } }, box), { why: 'bad_answer' });
   assert.deepEqual(I.pointFor({ errorId: 0, solution: {} }, box), { why: 'bad_answer' });
+  // the demo: a 300 px bitmap stretched over 318 CSS px, its click layer 326 px from 4 px further left
+  const cv = [100, 40, 318, 50], sel = [96, 42, 326, 50];
+  for (const [slot, n] of [[0, 5], [4, 5], [3, 8], [7, 8], [6, 7]]) {
+    for (const r of [() => 0, () => 0.999]) {
+      const p = I.pointFor({ errorId: 0, solution: { slot, count: n } }, cv, r, 300, sel).pt;
+      const xs = (p[0] - cv[0]) * 300 / 318;                       // strip px under the point
+      assert.ok(xs > I.slotX(n, slot) && xs < I.slotX(n, slot) + 30, `on icon ${slot}/${n}`);
+      assert.equal(Math.ceil(Math.round(p[0] - sel[0]) / (326 / n)) - 1, slot, `server slot ${slot}/${n}`);
+    }
+  }
+  // the last of 8 icons drawn from 285 px: cut off by a 288 px bitmap
+  assert.deepEqual(I.pointFor({ errorId: 0, solution: { slot: 7, count: 8 } }, [0, 0, 288, 50], () => 0.5, 288), { why: 'cut_off' });
 });
 
-test('the six kinds are registered; five are on in Chrome only, IconCaptcha is off in both, credits are told true', () => {
+test('the six kinds are registered; five are on in Chrome only, IconCaptcha is on in both, credits are told true', () => {
   const five = NEW.filter((k) => k !== 'iconcaptcha');
   for (const k of NEW) {
     assert.ok(C.KINDS.includes(k), k);
-    assert.equal(F.listed(k), false, 'firefox ' + k);
-    assert.equal(F.DEFAULTS.types[k], false, 'firefox ' + k);
+    const inFf = ['privatecaptcha', 'trustcaptcha', 'captchaeu', 'smauto', 'iconcaptcha', 'dxslide'].includes(k);   // measured in Firefox 28 Dec 2026
+    assert.equal(F.listed(k), inFf, 'firefox ' + k);
+    assert.equal(F.DEFAULTS.types[k], inFf, 'firefox ' + k);
   }
   for (const k of five) { assert.equal(C.listed(k), true, 'chrome ' + k); assert.equal(C.DEFAULTS.types[k], true, k); }
-  assert.equal(C.listed('iconcaptcha'), false);
-  assert.equal(C.DEFAULTS.types.iconcaptcha, false);
+  assert.equal(C.listed('iconcaptcha'), true);
+  assert.equal(C.DEFAULTS.types.iconcaptcha, true);
   for (const k of ['privatecaptcha', 'trustcaptcha', 'captchaeu', 'smauto']) assert.equal(C.KIND_INFO[k].credits, false, k);
   for (const k of ['dxslide', 'iconcaptcha']) assert.equal(C.KIND_INFO[k].credits, true, k);
-  // IconCaptcha is one switch away; unlisted and off reads as not supported yet
-  const cfg = C.merge(C.DEFAULTS, { apiKey: 'agt_live_x', types: { iconcaptcha: true } });
-  assert.equal(C.gate(cfg, 'iconcaptcha', 'a.com'), '');
-  assert.equal(C.gate(C.merge(C.DEFAULTS, { apiKey: 'agt_live_x' }), 'iconcaptcha', 'a.com'), 'unsupported');
+  // IconCaptcha is on once a key is set; switched off it reads as type_off
+  assert.equal(C.gate(C.merge(C.DEFAULTS, { apiKey: 'agt_live_x' }), 'iconcaptcha', 'a.com'), '');
+  assert.equal(C.gate(C.merge(C.DEFAULTS, { apiKey: 'agt_live_x', types: { iconcaptcha: false } }), 'iconcaptcha', 'a.com'), 'type_off');
 });

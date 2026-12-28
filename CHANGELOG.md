@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.3 (28 Dec 2026)
+
+One release over 0.6.1, the version live on both stores (0.6.2 was packaged on 28 Dec and never uploaded; its changes are
+in 0.6.3). No new permission: the manifests differ from 0.6.1 in the version number only. Numbers are in
+`src/lib/config.ts` and `harness/results-2026-12-2*`.
+
+- **New look**: the popup shows the current page with a large Solve button, the last three results and one
+  "N types on, Manage" row; the key field is hidden once a key is saved. Settings: an Account section, a filter and
+  All on / All off on the types table.
+- **Types on for a new install**, counted as the switches the popup shows: 43 in Chrome, 36 in Firefox (0.6.1: 32 and 25
+  by the same count; the older texts said 30 and 23).
+- **New in Chrome since 0.6.1**: Private Captcha, TrustCaptcha, captcha.eu, Shumei slide to the end, Dingxiang slide,
+  Prosopo, GeeTest words, IconCaptcha, Question in words, DataDome slider, CyberSiARA.
+- **New in Firefox since 0.6.1**: reCAPTCHA pictures and audio, Arkose, Private Captcha, TrustCaptcha, captcha.eu,
+  Shumei slide to the end, Dingxiang slide, GeeTest words, IconCaptcha, Question in words.
+- **Fixes**: press and hold ends at full or 13 s and its retry runs; a paid type that needs Trusted input shows its
+  cost; a click reaches a button inside a same-origin frame; script-made pointer moves no longer make widgets drop
+  clicks; the reCAPTCHA audio clip is read correctly in Firefox.
+- **Not supported yet**: Press and hold, Cloudflare's check page.
+
 ## 0.6.2 (28 Dec 2026)
 
 One release over 0.6.1, the version live on both stores. No new permission, no change to what a solve sends (the manifests

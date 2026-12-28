@@ -139,7 +139,7 @@ export const IS_FIREFOX = TARGET === 'firefox';
 // 0.4.0 (9 Dec 2026): the right-click kinds (never started by themselves) have their own bar, at least 8 of 10 on
 // Browsa's own lab pages (captcha-check.browsa.io/lab, whose server knows the answer). Chrome headless: the slider
 // passed 10 of 10 (SliderGapTask, no model), click in order 10 of 10 and audio digits 9 of 10 (the live service).
-// Question in words has no lab page, so it was not measured and stays off.
+// (Question in words was measured later, on its own lab page: see MEASURED.)
 //
 // 0.4.1 (10 Dec 2026, Firefox 162 headless in a Linux container, the live service): the three right-click kinds
 // on the same lab pages: slider 14 of 14 (after a fix: a page's setPointerCapture threw on the add-on's
@@ -189,6 +189,7 @@ export const IS_FIREFOX = TARGET === 'firefox';
 // hCaptcha in Firefox 162 (25 Dec 2026, headless, the live service, the vendor's demo, widget's own pass state, no form, load under 25):
 // 16 of 16 accepted, 0 wrong verdicts, median 16 s. GeeTest v4 icons in the same Firefox: 12 of 16 (4 timeouts after 3-4 wrong rounds), still off.
 // Friendly Captcha in Firefox 162 (24 Dec 2026, headless, same playground): 16 of 16 (v1 8, v2 8), 0 wrong verdicts, median about 8 s.
+// Press & hold, still off (28 Dec 2026, Chrome for Testing headless, the owner's Mac's own address, Walmart's block page after a home visit): every hold refused whatever its shape: the add-on 0 of 2 visits (4 holds), press_hold.py's own shape over raw CDP 0 of 2 (4 holds), a fixed 12-13 s hold 0 of 1 (2 holds); the bar filled every time (2.3-8.2 s), so the refusal is this browser and address, not the hold (harness/presshold-control.mjs).
 const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
   'hcaptcha', 'rcaudio', 'gt4icon',
   'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate',
@@ -199,15 +200,31 @@ const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
   'captchafox',
   // GeeTest v4 phrase (25 Dec 2026, Chrome for Testing headless, the live service, GeeTest's v4 demo, its server's /demo/login verdict, load under 25): 16 of 16, 0 wrong verdicts, solve median 28 s (15 passed on the first picture). Chrome only. The word kind stayed off: 6 of 8, then out of reach.
   'gt4phrase',
+  // GeeTest v4 words (28 Dec 2026, Chrome for Testing headless, the live service, GeeTest's v4 demo, widget's own pass state, no form, two batches of 8, 40 s apart): 15 of 16, 0 wrong verdicts (the miss: no pass after 4 rounds), solve median 36.9 s. Chrome only. GeeTest's verify answer was captured for 10 of 16 visits (one showed only a refused round before the pass).
+  'gt4word',
   // Arkose (25 Dec 2026, Chrome for Testing headless, the live service, Arkose's own demo with its two non-production keys, the game's own completion screen, no form, load under 25): arrows (rocks) 16 of 16, median 23.3 s; tile (rotated) 16 of 16, median 15.9 s; 0 wrong verdicts (2 loads where Arkose's game frame never appeared not counted). Chrome only.
   'arkose',
   // Prosopo Procaptcha (26 Dec 2026, Chrome, Trusted input only): 15 of 16, 0 wrong verdicts. Chrome only.
   'prosopo',
   // Private Captcha, TrustCaptcha, captcha.eu (widget mode), Shumei slide to the end, Dingxiang slide (27 Dec 2026, Chrome for Testing headless, the live service, the vendors' own pages, widget's own pass state, no form, load under 25): 16 of 16 each, 0 wrong verdicts; medians 31.4 s, 6.4 s, 6.0 s, 7.7 s, 31.7 s. Chrome only (not measured in Firefox).
-  'privatecaptcha', 'trustcaptcha', 'captchaeu', 'smauto', 'dxslide'];
+  'privatecaptcha', 'trustcaptcha', 'captchaeu', 'smauto', 'dxslide',
+  // Question in words (28 Dec 2026, headless, the live service, Browsa's own lab page captcha-check.browsa.io/lab/question, its server's verdict after Submit): Chrome for Testing 16 of 16, Firefox 162 16 of 16, 0 wrong verdicts, medians 7.4 s and 8.2 s.
+  'gquestion',
+  // IconCaptcha (28 Dec 2026, Chrome for Testing headless, the live service, the vendor's own demo, no form, no proxy): 16 of 16 accepted, 0 wrong verdicts or clicks (the demo server's replies), 0 declines, median 10.3 s; Firefox 162 headless 16 of 16, 0 wrong (widget's own state), median 9.6 s.
+  'iconcaptcha',
+  // DataDome slider (28 Dec 2026, a Browsa cloud browser of the Phantom family, Linux, 4 cores, no proxy, the add-on's Chrome build with Trusted input, the product's own captcha solving off, datadome.co, DataDome's own verdict: the page loads without its captcha frame, cookie set): 16 of 16, 0 wrong verdicts, median 11.8 s, no API call. Chrome only (needs Trusted input). Not reachable from the measuring Mac (0 of 8 before).
+  'datadome',
+  // CyberSiARA letters (28 Dec 2026, the live service, the vendor's own demo, no form, the vendor server's own SubmitCaptchInfo "success"): 16 of 16 accepted, 0 wrong verdicts; the 16 attempts were gathered over about 95 visits because the vendor shows its letters on a minority of visits (14 on a local headless Chrome, the last 2 in a Browsa cloud browser of the Phantom family, no proxy, the product's own captcha solving off). Chrome only (not measured in Firefox).
+  'cybersiara'];
 // Yandex SmartCaptcha and CaptchaFox in Firefox 162 (25 Dec 2026, headless, the live service, the vendors' own pages, widget's own accepted state, no form, load under 25): Yandex 16 of 16, 0 wrong verdicts, median 21.3 s; CaptchaFox 16 of 16, 0 wrong verdicts, median 9.5 s.
 // GeeTest v4 icons in Firefox 162 (25 Dec 2026, headless, the live service, GeeTest's v4 demo, /demo/login verdict, load under 25, the prompt that lists every icon first): 15 of 16 (the miss: timeout after 4 rounds), 0 wrong verdicts, solve median 34 s.
-const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha', 'turnstile', 'gt4phrase', 'arkose', 'prosopo', 'privatecaptcha', 'trustcaptcha', 'captchaeu', 'smauto', 'dxslide'];
+// Private Captcha, TrustCaptcha, captcha.eu (widget mode), Shumei slide to the end in Firefox 162 (28 Dec 2026, headless, the live service, the vendors' own pages, widget's own pass state, no form): 16 of 16 each, 0 wrong verdicts; medians 20.8 s, 6.2 s, 5.8 s, 8.3 s.
+// Dingxiang slide in Firefox 162 (28 Dec 2026, headless, the live service, the vendor's own demo, its server's slide check, no form, load 25): 16 of 16 accepted, 0 wrong verdicts, median 32 s (2 visits showed no puzzle and a 17th visit had no widget pass at 90 s; none counted among the 16).
+// Arkose arrows in Firefox 162 (28 Dec 2026, headless, the live service, Arkose's own demo, the game's own completion screen, no form): 15 of 16 accepted, 0 wrong verdicts, median 29 s (the 4 slowest solves ran while the test Mac was overloaded; the miss: the game never opened; a 17th visit showed no game and is not counted). GeeTest v4 phrases in the same Firefox: 5 of 9, 2 puzzles never opened, 2 browser starts failed under load; stays off.
+// reCAPTCHA picture grid in Firefox (28 Dec 2026, a Browsa cloud Firefox with this add-on in a saved profile, no proxy: the browser's own datacenter address, headless, the live service, Google's own demo, widget's own ticked state and token, no form): 16 of 16 accepted, 0 wrong verdicts, solve median 13.9 s (one slow solve of 159.7 s, the rest 11 to 26 s). 
+// reCAPTCHA audio fallback in Firefox (28 Dec 2026, a Browsa cloud Firefox, no proxy: the browser's own datacenter address, headless, the live service, Google's own demo, widget's own ticked state and token, no form, audio first): 16 of 16 accepted, 0 wrong verdicts, median 16.6 s (the clip is read as a Blob: the ArrayBuffer of Firefox's page-side response throws); the picture kind re-checked after the change: 4 of 4.
+// GeeTest v4 words in Firefox 162 (28 Dec 2026, headless, the live service, GeeTest's v4 demo, /demo/login verdict, no proxy, load 3 to 17): 15 of 16 accepted, 0 wrong verdicts, median 42.9 s (the miss: timeout after 4 rounds)
+const NOT_YET_IN_FIREFOX: Kind[] = ['awswaf', 'cutcaptcha', 'turnstile', 'gt4phrase', 'prosopo', 'datadome', 'cybersiara'];
 
 // Types shown in the panel and named in the store texts. A type joins this list only after it passed (see above);
 // the others keep their code, stay off and read as "not supported yet" to the person.

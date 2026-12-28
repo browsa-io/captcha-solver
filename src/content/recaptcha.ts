@@ -239,14 +239,26 @@ function b64(buf: ArrayBuffer): string {
 }
 
 /** Google's clip, fetched from this frame (Google's own origin, its own cookies): the same request the player
- * makes. In Firefox the page's own fetch, so the request is the page's and not the add-on's. */
+ * makes. In Firefox the response is a page-side object: reading its ArrayBuffer from add-on code throws
+ * "Permission denied to access property constructor", so the bytes are read as a Blob by a FileReader instead. */
 async function clip(url: string): Promise<string | null> {
   try {
-    const f: typeof fetch = (globalThis as any).content?.fetch?.bind((globalThis as any).content) || fetch;
-    const r = await f(url, { credentials: 'include' });
+    const r = await fetch(url, { credentials: 'include' });
     if (!r.ok) return null;
-    const buf = await r.arrayBuffer();
-    return buf.byteLength > 100 ? b64(buf) : null;
+    const c = r.clone();
+    try {
+      const buf = await r.arrayBuffer();
+      return buf.byteLength > 100 ? b64(buf) : null;
+    } catch {
+      const blob = await c.blob();
+      const url2 = await new Promise<string>((ok, no) => {
+        const fr = new FileReader();
+        fr.onload = () => ok(String(fr.result));
+        fr.onerror = () => no(fr.error);
+        fr.readAsDataURL(blob);
+      });
+      return blob.size > 100 ? url2.slice(url2.indexOf(',') + 1) : null;
+    }
   } catch {
     return null;
   }

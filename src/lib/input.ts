@@ -79,19 +79,30 @@ function at(x: number, y: number): Element {
   return el || document.documentElement;
 }
 
+/** The element and its ancestors, through shadow hosts. */
+function chain(e: Element | null): Element[] {
+  const a: Element[] = [];
+  for (let n = e; n; n = n.parentElement || ((n.getRootNode() as ShadowRoot).host || null)) a.push(n);
+  return a;
+}
+
 function domMove(x: number, y: number, buttons: number) {
   const t = at(x, y);
   if (t !== hovered) {
+    // enter/leave as a real pointer sends them: only on the elements actually left or entered, so moving onto a
+    // child does not "leave" its parent (IconCaptcha's cursor dot under the pointer reset its hover flag on each move)
+    const was = chain(hovered), now = chain(t);
     if (hovered) {
       fire(hovered, 'pointerout', x, y, buttons);
-      fire(hovered, 'pointerleave', x, y, buttons);
+      for (const e of was) if (!now.includes(e)) fire(e, 'pointerleave', x, y, buttons);
       fire(hovered, 'mouseout', x, y, buttons);
-      fire(hovered, 'mouseleave', x, y, buttons);
+      for (const e of was) if (!now.includes(e)) fire(e, 'mouseleave', x, y, buttons);
     }
+    const entered = now.filter((e) => !was.includes(e)).reverse();
     fire(t, 'pointerover', x, y, buttons);
-    fire(t, 'pointerenter', x, y, buttons);
+    for (const e of entered) fire(e, 'pointerenter', x, y, buttons);
     fire(t, 'mouseover', x, y, buttons);
-    fire(t, 'mouseenter', x, y, buttons);
+    for (const e of entered) fire(e, 'mouseenter', x, y, buttons);
     hovered = t;
   }
   fire(t, 'pointermove', x, y, buttons);

@@ -20,6 +20,8 @@
   </section>
 
   <main class="body" id="main">
+    <p class="keymsg" id="keyMsg" role="alert" hidden></p>
+
     <section class="onboard" id="onboard" hidden>
       <a class="primary btn wide" id="getKey" href="https://app.browsa.io/signup" target="_blank" rel="noopener" aria-describedby="onboardNote" data-i18n="a_create_account"></a>
       <p class="note" id="onboardNote" data-i18n="onboard"></p>
@@ -27,34 +29,39 @@
     </section>
 
     <section class="keybox" id="keyBox" hidden>
-      <p class="keymsg" id="keyMsg" role="alert" hidden></p>
       <div class="key" id="keyRow">
         <input id="apiKey" type="password" autocomplete="off" spellcheck="false" data-i18n-label="l_api_key">
         <button id="saveKey" class="ghost" type="button" data-i18n="a_save"></button>
       </div>
     </section>
 
-    <section class="row">
-      <div class="seg" role="radiogroup" data-i18n-label="l_mode">
-        <button type="button" role="radio" data-mode="auto" data-i18n="mode_auto" data-i18n-title="t_mode_auto"></button>
-        <button type="button" role="radio" data-mode="manual" data-i18n="mode_manual" data-i18n-title="t_mode_manual"></button>
-      </div>
-      <button id="solve" class="primary" type="button" data-i18n="a_solve"></button>
+    <section class="card" id="card">
+      <div class="host" id="host"></div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <button id="solve" class="primary big" type="button" data-i18n="a_solve"></button>
     </section>
-    <p class="status" id="status" role="status" aria-live="polite" hidden></p>
 
-    <fieldset class="types" id="types"><legend class="sr" data-i18n="l_types"></legend></fieldset>
-    <p class="hint" id="typeHint" hidden></p>
+    <div class="seg" role="radiogroup" data-i18n-label="l_mode">
+      <button type="button" role="radio" data-mode="auto" data-i18n="mode_auto" data-i18n-title="t_mode_auto"></button>
+      <button type="button" role="radio" data-mode="manual" data-i18n="mode_manual" data-i18n-title="t_mode_manual"></button>
+    </div>
 
     <section class="site" id="siteRow" hidden>
-      <span class="host" id="host"></span>
+      <span class="lbl" data-i18n="o_this_site"></span>
       <label class="mini" data-i18n-title="t_text_site"><input type="checkbox" id="textSite"><span data-i18n="picture_text"></span></label>
       <label class="mini"><input type="checkbox" id="skipSite"><span data-i18n="skip_site"></span></label>
     </section>
 
     <section class="log" data-i18n-label="l_recent">
       <ol id="log"></ol>
+      <button type="button" class="link more" id="moreLog" aria-expanded="false" aria-controls="log" hidden></button>
     </section>
+
+    <section class="typesrow">
+      <span id="typeCount"></span>
+      <button type="button" class="ghost sm" id="manageTypes" data-i18n="a_manage"></button>
+    </section>
+    <p class="hint" id="typeHint" hidden></p>
 
     <footer class="foot">
       <button type="button" class="link" id="openOptions" data-i18n="a_options"></button>

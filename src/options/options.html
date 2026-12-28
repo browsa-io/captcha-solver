@@ -15,9 +15,27 @@
   </header>
 
   <main>
+    <section aria-labelledby="h-account">
+      <h2 id="h-account" data-i18n="o_account"></h2>
+      <div class="acct">
+        <code id="keyMasked"></code>
+        <button type="button" class="ghost" id="changeKey" data-i18n="a_change_key"></button>
+        <a class="privacy" id="dash" href="https://app.browsa.io/dashboard" target="_blank" rel="noopener" data-i18n="a_open_dashboard"></a>
+      </div>
+      <div class="acct" id="keyEdit" hidden>
+        <input id="newKey" type="password" autocomplete="off" spellcheck="false" data-i18n-label="l_key_new">
+        <button type="button" class="ghost" id="saveNewKey" data-i18n="a_save"></button>
+      </div>
+    </section>
+
     <section aria-labelledby="h-types">
       <h2 id="h-types" data-i18n="o_types"></h2>
       <p class="hint" data-i18n="o_types_hint"></p>
+      <div class="tools">
+        <input id="typeFilter" type="search" autocomplete="off" spellcheck="false" data-i18n-label="o_filter" data-i18n-placeholder="o_filter">
+        <button type="button" class="ghost sm" id="allOn" data-i18n="a_all_on"></button>
+        <button type="button" class="ghost sm" id="allOff" data-i18n="a_all_off"></button>
+      </div>
       <table class="grid" id="typeTable">
         <thead><tr><th scope="col" data-i18n="o_col_type"></th><th scope="col" data-i18n="o_col_solve"></th><th scope="col" data-i18n="o_col_auto"></th><th scope="col" data-i18n="o_col_cost"></th></tr></thead>
         <tbody id="typeRows"></tbody>
@@ -27,6 +45,21 @@
         <p class="hint" data-i18n="o_unlisted_hint"></p>
         <table class="grid"><tbody id="unlistedRows"></tbody></table>
       </details>
+    </section>
+
+    <section aria-labelledby="h-sites">
+      <h2 id="h-sites" data-i18n="o_sites"></h2>
+      <fieldset class="radios">
+        <legend class="sr" data-i18n="o_sites"></legend>
+        <label class="mini"><input type="radio" name="siteMode" value="all"><span data-i18n="o_mode_all"></span></label>
+        <label class="mini"><input type="radio" name="siteMode" value="allow"><span data-i18n="o_mode_allow"></span></label>
+      </fieldset>
+      <label class="field" id="skipField"><span data-i18n="o_skip"></span><textarea id="skip" rows="3" spellcheck="false" data-i18n-placeholder="ph_hosts"></textarea></label>
+      <label class="field" id="onlyField"><span data-i18n="o_only"></span><textarea id="only" rows="3" spellcheck="false" data-i18n-placeholder="ph_hosts"></textarea></label>
+      <label class="field"><span data-i18n="o_text_sites"></span><textarea id="textSites" rows="3" spellcheck="false" data-i18n-placeholder="ph_hosts"></textarea></label>
+      <h3 data-i18n="o_custom"></h3>
+      <p class="hint" data-i18n="o_custom_hint"></p>
+      <ul class="custom" id="custom"></ul>
     </section>
 
     <section aria-labelledby="h-fail">
@@ -52,32 +85,11 @@
       <p class="hint" data-i18n="o_button_hint"></p>
     </section>
 
-    <section aria-labelledby="h-sites">
-      <h2 id="h-sites" data-i18n="o_sites"></h2>
-      <fieldset class="radios">
-        <legend class="sr" data-i18n="o_sites"></legend>
-        <label class="mini"><input type="radio" name="siteMode" value="all"><span data-i18n="o_mode_all"></span></label>
-        <label class="mini"><input type="radio" name="siteMode" value="allow"><span data-i18n="o_mode_allow"></span></label>
-      </fieldset>
-      <label class="field" id="skipField"><span data-i18n="o_skip"></span><textarea id="skip" rows="3" spellcheck="false" data-i18n-placeholder="ph_hosts"></textarea></label>
-      <label class="field" id="onlyField"><span data-i18n="o_only"></span><textarea id="only" rows="3" spellcheck="false" data-i18n-placeholder="ph_hosts"></textarea></label>
-      <label class="field"><span data-i18n="o_text_sites"></span><textarea id="textSites" rows="3" spellcheck="false" data-i18n-placeholder="ph_hosts"></textarea></label>
-      <h3 data-i18n="o_custom"></h3>
-      <p class="hint" data-i18n="o_custom_hint"></p>
-      <ul class="custom" id="custom"></ul>
-    </section>
-
     <section aria-labelledby="h-input">
       <h2 id="h-input" data-i18n="o_input"></h2>
       <label class="mini" id="trustedRow"><input type="checkbox" id="trustedInput"><span data-i18n="o_trusted"></span></label>
       <p class="hint" id="trustedNote"></p>
       <label class="mini"><input type="checkbox" id="submitText"><span data-i18n="o_submit_text"></span></label>
-    </section>
-
-    <section aria-labelledby="h-server">
-      <h2 id="h-server" data-i18n="o_server"></h2>
-      <label class="field"><span data-i18n="o_server_label"></span><input id="apiBase" type="url" spellcheck="false" aria-describedby="apiBaseMsg"></label>
-      <p class="fieldmsg" id="apiBaseMsg" role="status" hidden></p>
     </section>
 
     <section aria-labelledby="h-backup">
@@ -89,6 +101,12 @@
         <label class="mini"><input type="checkbox" id="exportKey"><span data-i18n="o_export_key"></span></label>
       </div>
       <p class="hint" id="backupMsg" role="status" aria-live="polite" data-i18n="o_backup_hint"></p>
+    </section>
+
+    <section aria-labelledby="h-server">
+      <h2 id="h-server" data-i18n="o_server"></h2>
+      <label class="field"><span data-i18n="o_server_label"></span><input id="apiBase" type="url" spellcheck="false" aria-describedby="apiBaseMsg"></label>
+      <p class="fieldmsg" id="apiBaseMsg" role="status" hidden></p>
     </section>
 
     <section aria-labelledby="h-perm">

@@ -62,20 +62,23 @@ async function startChrome({ proxyPort, ext, headed }) {
   // the library extension CLOUD_EXTENSION loaded; close() stops it and answers the bytes its lease moved
   const cloud = process.env.BROWSA_CLOUD === '1' ? await (await import('../../harness/cloud.mjs')).openCloud({ extension: process.env.CLOUD_EXTENSION }) : null;
   const remote = cloud && await chromium.connectOverCDP(cloud.cdp, { headers: cloud.headers, timeout: 60_000 }).catch(async (e) => { await cloud.close(); throw e; });
-  const profile = cloud ? '' : fs.mkdtempSync(path.join(os.tmpdir(), 'bcs-e2e-c-'));
+  // (harness knobs, measuring only: CHROME_PROFILE=<dir> reuses one profile, CHROME_AUTOMATION=1 leaves the driven browser's own automation signals, CHROME_VIEW=WxH sets the window)
+  const profile = cloud ? '' : process.env.CHROME_PROFILE ? fs.mkdirSync(process.env.CHROME_PROFILE, { recursive: true }) || process.env.CHROME_PROFILE : fs.mkdtempSync(path.join(os.tmpdir(), 'bcs-e2e-c-'));
+  const AUTO = process.env.CHROME_AUTOMATION === '1';
+  const [VW, VH] = (process.env.CHROME_VIEW || '1100x720').split('x').map(Number);
   const ctx = remote ? remote.contexts()[0] : await chromium.launchPersistentContext(profile, {
     executablePath: chromePath(), headless: !WINDOWED,
-    ignoreDefaultArgs: ['--enable-automation', '--disable-extensions'],
+    ignoreDefaultArgs: AUTO ? ['--disable-extensions'] : ['--enable-automation', '--disable-extensions'],
     // headless Chrome says "HeadlessChrome" in its user agent; a person's Chrome does not, so the test browser wears
     // the same version's ordinary string (the browser, its version and platform are unchanged)
     // (on this Mac a small real window at the top-left, its own GPU and size: owner, 25 Dec 2026, one window at a time)
     args: [...(!WINDOWED ? ['--headless=new'] : IN_CONTAINER ? ['--window-size=1280,900', '--disable-gpu'] : ['--window-position=0,0']), `--user-agent=${CHROME_UA}`, `--disable-extensions-except=${ext}`, `--load-extension=${ext}`,
-      ...(proxyPort ? [`--proxy-server=http://127.0.0.1:${proxyPort}`, '--proxy-bypass-list=<-loopback>'] : ['--disable-blink-features=AutomationControlled']),
-      WINDOWED && !IN_CONTAINER ? '--window-size=1100,720' : '--window-size=1100,800', '--no-first-run', '--disable-search-engine-choice-screen'],
-    viewport: WINDOWED && !IN_CONTAINER ? null : { width: 1100, height: 720 },
+      ...(proxyPort ? [`--proxy-server=http://127.0.0.1:${proxyPort}`, '--proxy-bypass-list=<-loopback>'] : AUTO ? [] : ['--disable-blink-features=AutomationControlled']),
+      WINDOWED && !IN_CONTAINER ? '--window-size=1100,720' : `--window-size=${VW},${VH + 80}`, '--no-first-run', '--disable-search-engine-choice-screen'],
+    viewport: WINDOWED && !IN_CONTAINER ? null : { width: VW, height: VH },
   });
   // (residential data is metered: pictures, video and fonts are left out, the captcha providers' own are kept)
-  if (cloud) await ctx.route('**/*', (r) => ['image', 'media', 'font'].includes(r.request().resourceType()) && !/captcha-delivery|px-cdn|px-cloud|perimeterx|prosopo/.test(r.request().url()) ? r.abort() : r.fallback());
+  if (cloud && process.env.CLOUD_PROXY !== 'none') await ctx.route('**/*', (r) => ['image', 'media', 'font'].includes(r.request().resourceType()) && !/captcha-delivery|px-cdn|px-cloud|perimeterx|prosopo/.test(r.request().url()) ? r.abort() : r.fallback());
   let sw = ctx.serviceWorkers()[0];
   // (a cloud browser runs extensions of its own too: ours is the one whose manifest names the captcha solver)
   if (cloud) {
@@ -210,6 +213,19 @@ async function startFirefox({ proxyPort, ext, headed, net, hideAutomation }) {
     tab: async (i) => {
       while (handles.length <= i) { await driver.switchTo().newWindow('tab'); handles.push(await driver.getWindowHandle()); }
       await driver.switchTo().window(handles[i]);
+    },
+    // (harness) does any frame of the page, nested too, show text matching `re`? (cross-origin frames, through WebDriver)
+    frameHas: async (re) => {
+      const walk = async (depth) => {
+        if (await driver.executeScript('return /' + re.source.replace(/\\/g, '\\\\') + '/i.test(document.body?.innerText || "")').catch(() => false)) return true;
+        if (depth > 3) return false;
+        const fr = await driver.findElements(By.css('iframe'));
+        for (const f of fr) {
+          try { await driver.switchTo().frame(f); if (await walk(depth + 1)) return true; } catch { /* gone */ } finally { await driver.switchTo().parentFrame().catch(() => undefined); }
+        }
+        return false;
+      };
+      try { await driver.switchTo().defaultContent(); return await walk(0); } finally { await driver.switchTo().defaultContent().catch(() => undefined); }
     },
     shot: async (file) => fs.writeFileSync(file, Buffer.from(await driver.takeScreenshot(), 'base64')),
     cookies: async () => (await driver.manage().getCookies()).map((c) => c.name),

@@ -114,6 +114,24 @@ saying "Verification Success", a demo page whose server validates the GeeTest or
 on the server). Ticking a box or dragging a slider is not counted. Measured on a home connection with a fresh profile
 per attempt, which is a friendly case; your results depend on your connection and on each site's settings.
 
+### New in 0.6.3 (measured 27-28 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
+
+On for a new install in Chrome unless noted. Counted on the widget's own pass state or the vendor server's answer, 0 wrong verdicts.
+
+| Type | Chrome | Firefox |
+|---|---|---|
+| GeeTest words | 15 of 16, median 36.9 s | 15 of 16, median 42.9 s |
+| IconCaptcha | 16 of 16, median 10.3 s | 16 of 16, median 9.6 s |
+| Question in words (right-click) | 16 of 16, median 7.4 s | 16 of 16, median 8.2 s |
+| DataDome slider (needs Trusted input) | 16 of 16, median 11.8 s | not listed |
+| CyberSiARA letters | 16 of 16 | not listed |
+| reCAPTCHA pictures | already on | 16 of 16, median 13.9 s |
+| reCAPTCHA audio | already on | 16 of 16, median 16.6 s |
+| Arkose (arrows) | already on | 15 of 16, median 29 s |
+| Private Captcha, TrustCaptcha, captcha.eu, Shumei slide to the end, Dingxiang slide | see 0.6.2 | 16 of 16 each, medians 20.8 s, 6.2 s, 5.8 s, 8.3 s, 32 s |
+
+43 types are on for a new install in Chrome, 36 in Firefox (counted as the popup counts them). Not supported yet: press and hold, Cloudflare's check page.
+
 ### New in 0.6.2 (measured 27 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
 
 | Type | Accepted | median | On in |
