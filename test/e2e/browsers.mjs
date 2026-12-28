@@ -58,8 +58,12 @@ const WINDOWED = (IN_CONTAINER && process.env.XVFB_HEADED === '1') || process.en
 async function startChrome({ proxyPort, ext, headed }) {
   if (!CHROME_UA) CHROME_UA = `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion(chromePath())}.0.0.0 Safari/537.36`;
   const { chromium } = await import('playwright-core');
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'bcs-e2e-c-'));
-  const ctx = await chromium.launchPersistentContext(profile, {
+  // BROWSA_CLOUD=1 (harness only): one Browsa cloud browser on the residential network instead (harness/cloud.mjs),
+  // the library extension CLOUD_EXTENSION loaded; close() stops it and answers the bytes its lease moved
+  const cloud = process.env.BROWSA_CLOUD === '1' ? await (await import('../../harness/cloud.mjs')).openCloud({ extension: process.env.CLOUD_EXTENSION }) : null;
+  const remote = cloud && await chromium.connectOverCDP(cloud.cdp, { headers: cloud.headers, timeout: 60_000 }).catch(async (e) => { await cloud.close(); throw e; });
+  const profile = cloud ? '' : fs.mkdtempSync(path.join(os.tmpdir(), 'bcs-e2e-c-'));
+  const ctx = remote ? remote.contexts()[0] : await chromium.launchPersistentContext(profile, {
     executablePath: chromePath(), headless: !WINDOWED,
     ignoreDefaultArgs: ['--enable-automation', '--disable-extensions'],
     // headless Chrome says "HeadlessChrome" in its user agent; a person's Chrome does not, so the test browser wears
@@ -70,7 +74,16 @@ async function startChrome({ proxyPort, ext, headed }) {
       WINDOWED && !IN_CONTAINER ? '--window-size=1100,720' : '--window-size=1100,800', '--no-first-run', '--disable-search-engine-choice-screen'],
     viewport: WINDOWED && !IN_CONTAINER ? null : { width: 1100, height: 720 },
   });
+  // (residential data is metered: pictures, video and fonts are left out, the captcha providers' own are kept)
+  if (cloud) await ctx.route('**/*', (r) => ['image', 'media', 'font'].includes(r.request().resourceType()) && !/captcha-delivery|px-cdn|px-cloud|perimeterx|prosopo/.test(r.request().url()) ? r.abort() : r.fallback());
   let sw = ctx.serviceWorkers()[0];
+  // (a cloud browser runs extensions of its own too: ours is the one whose manifest names the captcha solver)
+  if (cloud) {
+    sw = null;
+    for (let i = 0; i < 20 && !sw; i++, await sleep(1000)) {
+      for (const w of ctx.serviceWorkers()) if (/captcha/i.test(await w.evaluate(() => chrome.i18n.getMessage('ext_name') || chrome.runtime.getManifest().name).catch(() => ''))) sw = w;
+    }
+  }
   // a browser left open keeps the test process (and a build job) alive for hours
   if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 20_000 }).catch(() => null);
   let id = sw && new URL(sw.url()).host;
@@ -79,7 +92,7 @@ async function startChrome({ proxyPort, ext, headed }) {
     const cdp = await ctx.newCDPSession(ctx.pages()[0] || await ctx.newPage());
     const { targetInfos } = await cdp.send('Target.getTargets');
     id = targetInfos.map((t) => /^chrome-extension:\/\/([a-p]{32})\//.exec(t.url)?.[1]).find(Boolean);
-    if (!id) { await ctx.close().catch(() => {}); throw new Error(`the extension did not start; the browser has: ${targetInfos.map((t) => `${t.type} ${t.url}`).join(', ')}`); }
+    if (!id) { await ctx.close().catch(() => {}); if (cloud) await cloud.close(); throw new Error(`the extension did not start; the browser has: ${targetInfos.map((t) => `${t.type} ${t.url}`).join(', ')}`); }
   }
   const tabs = [ctx.pages()[0] || await ctx.newPage()];
   let page = tabs[0];
@@ -126,7 +139,10 @@ async function startChrome({ proxyPort, ext, headed }) {
       });
       return got;
     },
-    close: async () => { await ctx.close().catch(() => undefined); fs.rmSync(profile, { recursive: true, force: true }); },
+    close: async () => {
+      if (cloud) { await remote.close().catch(() => undefined); return cloud.close(); }
+      await ctx.close().catch(() => undefined); fs.rmSync(profile, { recursive: true, force: true });
+    },
   };
   return d;
 }

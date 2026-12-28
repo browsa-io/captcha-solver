@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.2 (28 Dec 2026)
+
+One release over 0.6.1, the version live on both stores. No new permission, no change to what a solve sends (the manifests
+differ from 0.6.1 in the version number only). Numbers are from the vendor's own page, headless, the live service,
+counted on the widget's own pass state, no form pressed, 27 Dec 2026 (rows in `harness/results-2026-12-27-newkinds-chrome.jsonl`).
+
+- **New on by default in Chrome**: Private Captcha 16 of 16 (median 31.4 s), TrustCaptcha 16 of 16 (6.4 s), captcha.eu
+  widget mode 16 of 16 (6.0 s), Shumei slide to the end 16 of 16 (7.7 s), Dingxiang slider puzzle 16 of 16 (31.7 s; the
+  only one of the five that uses credits). 0 wrong verdicts. Prosopo (15 of 16, 26 Dec 2026, Trusted input) is also on
+  by default in Chrome in this release; it was prepared after 0.6.1.
+- **Firefox**: the five stay off and not listed (not measured there). Firefox's list of types on by default is the same as
+  in 0.6.1. One shared fix: a click now reaches a button drawn inside a same-origin frame.
+- **Types on by default**: 36 in Chrome (was 30), 23 in Firefox (unchanged), counted as in 0.5.0 (38 and 25 kinds in the
+  extension's own list).
+- **Not supported yet**: IconCaptcha (0 of 4), GeeTest word, DataDome, press and hold, Cloudflare's check page.
+
 ## 0.6.1 (25 Dec 2026)
 
 One release over 0.5.1, the last published version (0.5.2 and 0.6.0 were prepared but never published; their changes are

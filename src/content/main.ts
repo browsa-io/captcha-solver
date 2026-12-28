@@ -28,6 +28,8 @@ import { runCyberSiara } from './cybersiara';
 import { runLemin } from './lemin';
 import { runArCaptcha } from './arcaptcha';
 import { runCaptchaFox } from './captchafox';
+import { runClickWidgets } from './clickwidgets';
+import { runIconCaptcha } from './iconcaptcha';
 import { runFriendly, isFrcFrame } from './friendly';
 import { runProsopo, runProsopoFrame, isProsopoFrame } from './prosopo';
 import { solveThis } from './generic';
@@ -111,7 +113,8 @@ async function start() {
       const reason = String(rest.reason || 'failed');
       // a failed solve is tried again by itself, as many times and after as long as the settings say
       const n = tries.get(kind) || 0;
-      if (verdict === 'failed' && retryable(reason) && n < ctx.cfg.retries) {
+      // (a kind that already made its own retry, press and hold, is not started over)
+      if (verdict === 'failed' && retryable(reason) && n < ctx.cfg.retries && !rest.retried) {
         tries.set(kind, n + 1);
         setTimeout(() => { const w = manual.find((x) => x.kind === kind && here(x)); if (w) void w.run(); }, ctx.cfg.retryDelay * 1000);
         return;
@@ -201,6 +204,8 @@ async function start() {
   void runLemin(ctx);
   void runArCaptcha(ctx);
   void runCaptchaFox(ctx);
+  runClickWidgets(ctx);
+  void runIconCaptcha(ctx);
   void runFriendly(ctx);
   void runProsopo(ctx);
 }

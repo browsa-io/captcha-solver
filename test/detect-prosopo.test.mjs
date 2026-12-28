@@ -80,6 +80,15 @@ test('the dialog: an empty one does not count; image and slide told apart, style
   assert.equal(P.dialogKind(o), 'other', 'another kind is reported, never guessed');
 });
 
+test('the dialog drawn in the page, outside the widget\'s shadow tree (pop-up placement, 25 Dec 2026)', () => {
+  const h = widget();
+  document.body.insertAdjacentHTML('beforeend', SLIDE);
+  const s = P.dialog(h);
+  assert.ok(s, 'found in the page');
+  assert.equal(P.dialogKind(s), 'slide');
+  assert.ok(P.slideParts(s).piece);
+});
+
 test('the checkbox frame (24 Dec 2026: the box drawn in js.prosopo.io\'s frame over an in-page placeholder)', () => {
   assert.ok(P.isProsopoFrame('https://js.prosopo.io/js/checkbox-frame.html#n=5297475f57595d41ea8a607'));
   assert.equal(P.isProsopoFrame('https://js.prosopo.io.evil.example/js/checkbox-frame.html'), false);

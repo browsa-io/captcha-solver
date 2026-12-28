@@ -13,6 +13,8 @@ export type Kind = 'recaptcha' | 'text' | 'geetest' | 'awswaf' | 'hcaptcha' | 't
   | 'lemin'
   | 'arcaptcha'
   | 'captchafox'
+  // built and measured; the first five are listed in Chrome since 0.6.2, IconCaptcha stays off (Chrome for Testing headless, the live service, the vendors' own demos, 16 of 16 each, 0 wrong verdicts, no form sent, 27-28 Dec 2026): Shumei slide-to-the-end median 7.7 s, captcha.eu 6.0 s, TrustCaptcha 6.4 s, Private Captcha 31.4 s (its proof of work, on a heavily loaded Mac), Dingxiang slide 31.7 s (SliderGapTask, 0.008 credits a solve). IconCaptcha waits for the API's IconCaptchaTask.
+  | 'privatecaptcha' | 'trustcaptcha' | 'captchaeu' | 'smauto' | 'dxslide' | 'iconcaptcha'
   | 'friendly'
   | 'prosopo'
   | 'yandex'
@@ -64,8 +66,14 @@ export const KIND_INFO: Record<Kind, KindInfo> = {
   lemin: { name: 'Lemin', credits: true },
   arcaptcha: { name: 'ARCaptcha', credits: true },
   captchafox: { name: 'CaptchaFox', credits: false },
+  privatecaptcha: { name: 'Private Captcha', credits: false },
+  trustcaptcha: { name: 'TrustCaptcha', credits: false },
+  captchaeu: { name: 'captcha.eu', credits: false },
+  smauto: { name: 'Shumei slide to the end', credits: false },
+  dxslide: { name: 'Dingxiang slide', credits: true },
+  iconcaptcha: { name: 'IconCaptcha', credits: true },
   friendly: { name: 'Friendly Captcha', credits: false },
-  prosopo: { name: 'Prosopo Procaptcha', credits: true },
+  prosopo: { name: 'Prosopo Procaptcha', credits: true, trusted: true },   // only Trusted input passes (26 Dec: 15 of 16 with it)
   yandex: { name: 'Yandex SmartCaptcha', credits: true },
   arkose: { name: 'Arkose', credits: true },
   gt4word: { name: 'GeeTest words', credits: true },
@@ -192,10 +200,14 @@ const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
   // GeeTest v4 phrase (25 Dec 2026, Chrome for Testing headless, the live service, GeeTest's v4 demo, its server's /demo/login verdict, load under 25): 16 of 16, 0 wrong verdicts, solve median 28 s (15 passed on the first picture). Chrome only. The word kind stayed off: 6 of 8, then out of reach.
   'gt4phrase',
   // Arkose (25 Dec 2026, Chrome for Testing headless, the live service, Arkose's own demo with its two non-production keys, the game's own completion screen, no form, load under 25): arrows (rocks) 16 of 16, median 23.3 s; tile (rotated) 16 of 16, median 15.9 s; 0 wrong verdicts (2 loads where Arkose's game frame never appeared not counted). Chrome only.
-  'arkose'];
+  'arkose',
+  // Prosopo Procaptcha (26 Dec 2026, Chrome, Trusted input only): 15 of 16, 0 wrong verdicts. Chrome only.
+  'prosopo',
+  // Private Captcha, TrustCaptcha, captcha.eu (widget mode), Shumei slide to the end, Dingxiang slide (27 Dec 2026, Chrome for Testing headless, the live service, the vendors' own pages, widget's own pass state, no form, load under 25): 16 of 16 each, 0 wrong verdicts; medians 31.4 s, 6.4 s, 6.0 s, 7.7 s, 31.7 s. Chrome only (not measured in Firefox).
+  'privatecaptcha', 'trustcaptcha', 'captchaeu', 'smauto', 'dxslide'];
 // Yandex SmartCaptcha and CaptchaFox in Firefox 162 (25 Dec 2026, headless, the live service, the vendors' own pages, widget's own accepted state, no form, load under 25): Yandex 16 of 16, 0 wrong verdicts, median 21.3 s; CaptchaFox 16 of 16, 0 wrong verdicts, median 9.5 s.
 // GeeTest v4 icons in Firefox 162 (25 Dec 2026, headless, the live service, GeeTest's v4 demo, /demo/login verdict, load under 25, the prompt that lists every icon first): 15 of 16 (the miss: timeout after 4 rounds), 0 wrong verdicts, solve median 34 s.
-const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha', 'turnstile', 'gt4phrase', 'arkose'];
+const NOT_YET_IN_FIREFOX: Kind[] = ['recaptcha', 'awswaf', 'rcaudio', 'cutcaptcha', 'turnstile', 'gt4phrase', 'arkose', 'prosopo', 'privatecaptcha', 'trustcaptcha', 'captchaeu', 'smauto', 'dxslide'];
 
 // Types shown in the panel and named in the store texts. A type joins this list only after it passed (see above);
 // the others keep their code, stay off and read as "not supported yet" to the person.

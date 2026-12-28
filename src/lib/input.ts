@@ -68,6 +68,14 @@ function at(x: number, y: number): Element {
     if (!inner || inner === el) break;
     el = inner;
   }
+  // a same-origin frame (captcha.eu's widget is a srcdoc frame): on to what is drawn inside it
+  if (el && el.tagName === 'IFRAME') {
+    try {
+      const d = (el as HTMLIFrameElement).contentDocument, r = el.getBoundingClientRect();
+      const inner = d && d.elementFromPoint(x - r.left - (el as HTMLIFrameElement).clientLeft, y - r.top - (el as HTMLIFrameElement).clientTop);
+      if (inner) el = inner;
+    } catch { /* another origin: the frame itself */ }
+  }
   return el || document.documentElement;
 }
 

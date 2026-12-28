@@ -114,6 +114,21 @@ saying "Verification Success", a demo page whose server validates the GeeTest or
 on the server). Ticking a box or dragging a slider is not counted. Measured on a home connection with a fresh profile
 per attempt, which is a friendly case; your results depend on your connection and on each site's settings.
 
+### New in 0.6.2 (measured 27 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
+
+| Type | Accepted | median | On in |
+|---|---|---|---|
+| Private Captcha | 16 of 16 | 31.4 s | Chrome |
+| TrustCaptcha | 16 of 16 | 6.4 s | Chrome |
+| captcha.eu (widget mode) | 16 of 16 | 6.0 s | Chrome |
+| Shumei slide to the end | 16 of 16 | 7.7 s | Chrome |
+| Dingxiang slider puzzle (uses credits) | 16 of 16 | 31.7 s | Chrome |
+| Prosopo Procaptcha (needs Trusted input; measured 26 Dec 2026) | 15 of 16 | n/a | Chrome |
+
+Counted on the widget's own pass state, 0 wrong verdicts in every batch. These five are not measured in Firefox and stay
+off there. 36 types are on for a new install in Chrome, 23 in Firefox. Not supported yet: IconCaptcha (0 of 4), GeeTest
+word, DataDome, press and hold, Cloudflare's check page.
+
 ### New in 0.6.1 (measured 25 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
 
 | Type | Accepted | median | On in |

@@ -65,3 +65,23 @@ test('Press & hold needs Trusted input, and never runs in Firefox', () => {
   assert.equal(F.gate(F.merge(F.DEFAULTS, { apiKey: 'k', types: { presshold: true }, trustedInput: true }), 'presshold', 'www.walmart.com'), 'no_trusted');
   assert.equal(F.listed('presshold'), false);
 });
+
+test('Press & hold: a refused hold gets one fresh hold, never a third', () => {
+  assert.equal(P.afterHold(1, ''), 'solved');
+  assert.equal(P.afterHold(1, 'new_puzzle'), 'retry', 'the check is back after the first hold: hold once more');
+  assert.equal(P.afterHold(2, 'new_puzzle'), 'failed', 'refused twice: the end');
+  assert.equal(P.afterHold(2, ''), 'solved');
+  assert.equal(P.afterHold(1, 'hold_failed'), 'failed', "HUMAN's fallback has no button to hold");
+  assert.equal(P.afterHold(1, 'refused_by_site'), 'failed');
+});
+
+test('Press & hold: a hold ends when full, when the check goes, or at 13 s; the retry is a plain 10 to 12 s hold', () => {
+  assert.equal(P.letGo(4, true, false, 0), true, 'first hold: let go when the bar is full');
+  assert.equal(P.letGo(12.9, false, false, 0), false);
+  assert.equal(P.letGo(13, false, false, 0), true, 'never the old 25 s');
+  assert.equal(P.letGo(2, false, true, 0), true, 'the check went away');
+  assert.equal(P.letGo(5, true, false, 11), false, 'retry: full early is held on to the plain length');
+  assert.equal(P.letGo(11, true, false, 11), true);
+  assert.equal(P.letGo(11.5, false, false, 11), false, 'not full yet at the plain length: on to full or 13 s');
+  assert.equal(P.letGo(13, false, false, 11), true);
+});

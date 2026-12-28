@@ -17,6 +17,9 @@ export function roots(doc: ParentNode = document): HTMLElement[] {
   return Array.from(doc.querySelectorAll<HTMLElement>(WRAP));
 }
 export const isSlide = (r: Element) => r.classList.contains('mode-slide');
+/** "Hold the knob and drag it to the far right": a bar with no picture (no API call). */
+export const isAuto = (r: Element) => r.classList.contains('mode-auto_slide');
+const kindOf = (r: Element): 'smslide' | 'smauto' => (isAuto(r) ? 'smauto' : 'smslide');
 export const passed = (r: Element) => !!r.querySelector('.shumei_captcha_slide_wrapper.slide_success, .shumei_captcha_slide_wrapper.select_success');
 const q = <T extends HTMLElement = HTMLElement>(r: Element, s: string) => r.querySelector<T>(s);
 
@@ -29,7 +32,22 @@ export function active(doc: ParentNode = document): HTMLElement | null {
   return null;
 }
 
-const picKey = (r: Element) => (q<HTMLImageElement>(r, 'img.shumei_captcha_loaded_img_bg')?.src || '').slice(-40);
+const picKey = (r: Element) => {
+  const src = q<HTMLImageElement>(r, 'img.shumei_captcha_loaded_img_bg')?.src;
+  if (src) return src.slice(-40);
+  // no picture in the bar mode: the knob's place tells the rounds apart
+  return isAuto(r) && q(r, '.shumei_captcha_slide_btn') ? 'bar@' + Math.round(parseFloat(q(r, '.shumei_captcha_slide_btn')!.style.left || '0')) : '';
+};
+
+/** Auto-slide: the knob to the bar's right end, a little past it as a hand does. */
+export async function toEndRound(r: HTMLElement): Promise<string> {
+  const bar = q(r, '.shumei_captcha_slide_wrapper'), knob = q(r, '.shumei_captcha_slide_btn');
+  if (!bar || !knob) return 'not_read';
+  const bb = boxOf(bar), kb = boxOf(knob);
+  await idle(0.3, 0.7);
+  await slide(knob, Math.max(1, bb[0] + bb[2] - (kb[0] + kb[2]) + 2 + Math.random() * 4));
+  return '';
+}
 
 async function slideRound(ctx: Ctx, r: HTMLElement, tried: number): Promise<string> {
   const bg = q<HTMLImageElement>(r, 'img.shumei_captcha_loaded_img_bg'), pc = q<HTMLImageElement>(r, 'img.shumei_captcha_loaded_img_fg');
@@ -68,7 +86,9 @@ async function solve(ctx: Ctx, r: HTMLElement): Promise<{ solved: boolean; reaso
     await idle(0.7, 1.4);                    // a person looks at the picture first
     rounds++;
     const tried = seen.get(key) || 0;
-    const why = await slideRound(ctx, r, tried);
+    // bar mode: to the end. If the server asks for a picture instead, that is another puzzle: reported, not guessed
+    if (isAuto(r) && !key.startsWith('bar@')) return { solved: false, reason: 'other_puzzle', rounds: rounds - 1 };
+    const why = key.startsWith('bar@') ? await toEndRound(r) : await slideRound(ctx, r, tried);
     lastKey = key;
     lastAct = performance.now();
     if (why) {
@@ -96,22 +116,25 @@ export async function runShumei(ctx: Ctx): Promise<void> {
     const anchor = boxOf(q(r, '.shumei_captcha_slide_wrapper') || r);
     try {
       // Shumei's own script (from Shumei's hosts), not a look-alike drawn by the page
-      const may = await ctx.start('smslide', why, { verified: providerScripts('smslide'), anchor });
+      const kind = kindOf(r);
+      const may = await ctx.start(kind, why, { verified: providerScripts('smslide'), anchor });
       if (!may.ok) return;
-      if (!isSlide(r)) { ctx.end('smslide', 'unsupported', { reason: 'other_puzzle', anchor }); return; }
+      if (!isSlide(r) && !isAuto(r)) { ctx.end(kind, 'unsupported', { reason: 'other_puzzle', anchor }); return; }
       const res = await solve(ctx, r);
-      ctx.end('smslide', res.solved ? 'solved' : 'failed', { reason: res.reason, rounds: res.rounds, seconds: (performance.now() - t0) / 1000, anchor });
+      ctx.end(kind, res.solved ? 'solved' : 'failed', { reason: res.reason, rounds: res.rounds, seconds: (performance.now() - t0) / 1000, anchor });
     } finally {
       busy = false;
       done.add(r);
     }
   };
-  ctx.onManual('smslide', () => !!active(), () => go('button'), () => { const r = active(); return r ? boxOf(q(r, '.shumei_captcha_slide_wrapper') || r) : null; });
+  const manualKind = (k: 'smslide' | 'smauto') => ctx.onManual(k, () => { const r = active(); return !!r && kindOf(r) === k; }, () => go('button'), () => { const r = active(); return r ? boxOf(q(r, '.shumei_captcha_slide_wrapper') || r) : null; });
+  manualKind('smslide');
+  manualKind('smauto');
   for (;;) {
     await sleep(1.0);
     if (busy || !ctx.cfg.auto || !document.querySelector(WRAP)) continue;
     const r = active();
-    if (!r || done.has(r) || !isSlide(r) || ctx.skipAuto('smslide')) continue;     // other modes: only the Solve button says "unsupported"
+    if (!r || done.has(r) || !(isSlide(r) || isAuto(r)) || ctx.skipAuto(kindOf(r))) continue;     // other modes: only the Solve button says "unsupported"
     await go('auto', r);
   }
 }

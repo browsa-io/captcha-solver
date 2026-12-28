@@ -40,7 +40,7 @@ function typeRow(k: Kind): HTMLTableRowElement {
     td.append(i);
     return td;
   };
-  const note = na ? t('t_no_trusted_firefox') : KIND_INFO[k].manual ? t('cost_right_click') : KIND_INFO[k].trusted ? t('cost_free_trusted') : KIND_INFO[k].credits ? t('cost_credits') : t('cost_in_page');
+  const note = na ? t('t_no_trusted_firefox') : KIND_INFO[k].manual ? t('cost_right_click') : KIND_INFO[k].credits ? t('cost_credits') : KIND_INFO[k].trusted ? t('cost_free_trusted') : t('cost_in_page');
   tr.append(name, box('types', 'l_solve_type'), box('autoTypes', 'l_auto_type'), el('td', 'note', note));
   return tr;
 }

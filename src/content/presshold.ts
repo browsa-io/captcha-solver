@@ -7,9 +7,12 @@ import type { Ctx } from './main';
 import { holdAt, idle, sleep, visible } from '../lib/input';
 import { deepAll, shadowOf } from '../lib/dom';
 import { providerScripts } from '../lib/origin';
+import { report } from '../lib/msg';
 import { IS_FIREFOX } from '../lib/config';
 
-const MAX_HOLD_S = 25;
+const MAX_HOLD_S = 13;                       // upper limit of one hold: the bar fills in 1.5 to 12 s
+const RETRY_HOLD_S: [number, number] = [10, 12];   // the retry is a plain hold this long (25 Dec: 2 of 2 passed)
+const HOLDS = 2;                             // the first hold and one retry
 const DONE = /completed/i;
 
 const container = () => document.getElementById('px-captcha');
@@ -61,48 +64,88 @@ export function stillBlocked(): '' | 'new_puzzle' | 'hold_failed' | 'refused_by_
   return text.length < 300 && REFUSED.test(text) ? 'refused_by_site' : '';
 }
 
+/** What follows a hold, from what the page shows once the vendor's server answered: through, one fresh hold more
+ * (the check is back: HUMAN refused the hold), or the end (a second refusal, its fallback, a refusal by the site). */
+export function afterHold(holds: number, still: ReturnType<typeof stillBlocked>): 'solved' | 'retry' | 'failed' {
+  if (!still) return 'solved';
+  return still === 'new_puzzle' && holds < HOLDS ? 'retry' : 'failed';
+}
+
+/** Let go of a hold `s` seconds in: the check went away, the bar is full (label "completed") once `target` seconds
+ * have passed, or the upper limit. The first hold has target 0 (let go when full), the retry a plain 10 to 12 s. */
+export function letGo(s: number, done: boolean, gone: boolean, target: number): boolean {
+  return gone || s >= MAX_HOLD_S || (done && s >= target);
+}
+
+const label = (b: Button | null) => (b ? b.el.getAttribute('aria-label') || '' : '');
+
 export async function runPressHold(ctx: Ctx) {
   if (!ctx.isTop) return;
   let busy = false;
   let tries = 0;
   const go = async (why: 'auto' | 'button') => {
     if (busy) return;
-    const btn = holdButton();
-    if (!btn) return;
+    const first = holdButton();
+    if (!first) return;
     busy = true;
     tries++;
     const t0 = performance.now();
+    const held: number[] = [];
+    const end = (verdict: 'solved' | 'failed', reason?: string, anchor?: Button['box']) =>
+      ctx.end('presshold', verdict, { reason, rounds: held.length, retried: held.length > 1, seconds: (performance.now() - t0) / 1000, anchor });
     try {
-      const may = await ctx.start('presshold', why, { verified: providerScripts('presshold'), anchor: btn.box });
+      const may = await ctx.start('presshold', why, { verified: providerScripts('presshold'), anchor: first.box });
       if (!may.ok) return;
-      if (IS_FIREFOX) { ctx.end('presshold', 'unsupported', { reason: 'no_trusted', anchor: btn.box }); return; }
-      await idle(0.6, 1.4);
-      const [x, y, w, h] = btn.box;
-      const px = Math.round(x + w * (0.4 + Math.random() * 0.2)), py = Math.round(y + h * (0.4 + Math.random() * 0.2));
-      const hold = await holdAt(px, py);
-      if (!hold.ok) { ctx.end('presshold', 'skipped', { reason: 'needs_trusted', anchor: btn.box }); return; }
-      const held = performance.now();
-      try {
-        while ((performance.now() - held) / 1000 < MAX_HOLD_S) {
-          await sleep(0.25 + Math.random() * 0.15);
-          if (Math.random() < 0.6) await hold.tremble();
-          // release when the bar is full or the check is gone; a moment with no button readable (HUMAN redraws its
-          // frame) is not a reason to let go (24 Dec: holds of 3 to 10 s ended that way and were refused)
+      if (IS_FIREFOX) { ctx.end('presshold', 'unsupported', { reason: 'no_trusted', anchor: first.box }); return; }
+      for (;;) {
+        // a fresh button: after a refusal HUMAN keeps the old one, still labelled "completed", for a moment; a hold
+        // on that one is let go at once (the runner waits the same way)
+        let btn: Button | null = null;
+        for (let i = 0; i < 20 && !btn; i++) {
           const b = holdButton();
-          if (!container() || (b && DONE.test(b.el.getAttribute('aria-label') || ''))) { await idle(0.45, 0.9); break; }
+          if (b && !DONE.test(label(b))) btn = b;
+          else await sleep(0.5);
         }
-      } finally {
-        await hold.release();
-      }
-      for (let i = 0; i < 24; i++) {                    // the vendor's server answers after the release
-        await sleep(0.5);
-        if (present()) continue;
-        const why = stillBlocked();
-        if (why === 'new_puzzle') continue;             // the check is there, its button not drawn yet
-        ctx.end('presshold', why ? 'failed' : 'solved', { reason: why || undefined, rounds: tries, seconds: (performance.now() - t0) / 1000 });
+        if (!btn) { end('failed', 'hold_failed', first.box); return; }
+        await idle(0.6, 1.4);
+        btn = holdButton() || btn;                       // it may have moved while the hand came
+        const [x, y, w, h] = btn.box;
+        const px = Math.round(x + w * (0.4 + Math.random() * 0.2)), py = Math.round(y + h * (0.4 + Math.random() * 0.2));
+        const target = held.length ? RETRY_HOLD_S[0] + Math.random() * (RETRY_HOLD_S[1] - RETRY_HOLD_S[0]) : 0;
+        report('presshold', 'round', { n: held.length + 1 });   // a pass shows its holds (the next page ends it)
+        const hold = await holdAt(px, py);
+        if (!hold.ok) { ctx.end('presshold', 'skipped', { reason: 'needs_trusted', anchor: btn.box }); return; }
+        const pressed = performance.now();
+        try {
+          for (;;) {
+            await sleep(0.25 + Math.random() * 0.15);
+            if (Math.random() < 0.6) await hold.tremble();
+            // a moment with no button readable (HUMAN redraws its frame) is not "full" (24 Dec: holds of 3 to 10 s
+            // ended that way and were refused); 25 Dec: the old 25 s limit is twice the fill and was refused
+            if (letGo((performance.now() - pressed) / 1000, DONE.test(label(holdButton())), !container(), target)) break;
+          }
+          await idle(0.45, 0.9);                         // a person lets go a moment after it fills
+        } finally {
+          await hold.release();
+          held.push(Math.round((performance.now() - pressed) / 100) / 10);
+        }
+        // the vendor's server answers after the release: the check goes away, or comes back with a fresh button
+        const released = performance.now();
+        let still: ReturnType<typeof stillBlocked> = 'new_puzzle';
+        while ((performance.now() - released) / 1000 < 12) {
+          await sleep(0.5);
+          if (present()) {
+            if ((performance.now() - released) / 1000 > 4 && !DONE.test(label(holdButton()))) break;   // refused
+            continue;
+          }
+          still = stillBlocked();
+          if (still !== 'new_puzzle') break;              // new_puzzle: the check is there, its button not drawn yet
+        }
+        const next = afterHold(held.length, still);
+        if (next === 'retry') continue;
+        end(next, next === 'solved' ? undefined : still === 'new_puzzle' ? 'hold_failed' : still, btn.box);
         return;
       }
-      ctx.end('presshold', 'failed', { reason: 'hold_failed', rounds: tries, seconds: (performance.now() - t0) / 1000, anchor: btn.box });
     } finally {
       busy = false;
     }
@@ -110,7 +153,7 @@ export async function runPressHold(ctx: Ctx) {
   ctx.onManual('presshold', present, () => go('button'));
   for (;;) {
     await sleep(1.0);
-    if (busy || tries >= 2 || !ctx.cfg.auto || ctx.skipAuto('presshold')) continue;
+    if (busy || tries >= 1 || !ctx.cfg.auto || ctx.skipAuto('presshold')) continue;   // one encounter holds twice at most
     if (!document.getElementById('px-captcha')) continue;
     if (present()) await go('auto');
   }

@@ -57,8 +57,10 @@ const frameIn = (host: HTMLElement) => deepAll<HTMLIFrameElement>('iframe', insi
 
 /** The challenge dialog when it is open and on screen (an empty or closed one stays in the shadow tree). */
 export function dialog(host: HTMLElement): HTMLElement | null {
-  return deepAll<HTMLElement>('[role="dialog"]', inside(host)).find((d) => /challenge/i.test(d.getAttribute('aria-label') || '')
-    && deepAll('img, canvas, button, .prosopo-puzzle-piece', d).some((x) => visible(x))) || null;
+  const open = (d: HTMLElement) => /challenge/i.test(d.getAttribute('aria-label') || '')
+    && deepAll('img, canvas, button, .prosopo-puzzle-piece', d).some((x) => visible(x));
+  // the pop-up placement puts the dialog in the page itself, outside the widget's shadow tree (prosopo.io demo, 25 Dec 2026)
+  return deepAll<HTMLElement>('[role="dialog"]', inside(host)).find(open) || deepAll<HTMLElement>('[role="dialog"]').find(open) || null;
 }
 
 export function dialogKind(d: HTMLElement): 'image' | 'slide' | 'other' {
