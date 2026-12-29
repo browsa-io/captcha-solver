@@ -85,3 +85,13 @@ test('automation result signal: <html data-browsa-captcha> and a browsa-captcha 
   store.writeSignal('solved', 'recaptcha');
   assert.equal(doc2.documentElement.attrs['data-browsa-captcha'], undefined);
 });
+
+test('every mark named in the kind table is in the built package (Chrome and Firefox)', async () => {
+  const C = await load('src/lib/config.ts');
+  for (const args of [[], ['--target=firefox']]) {
+    const b = build(args);
+    try {
+      for (const k of C.KINDS) { const m = C.KIND_INFO[k].mark; if (m) assert.ok(fs.existsSync(path.join(b.dir, 'marks', m)), `${k}: ${m}`); }
+    } finally { b.done(); }
+  }
+});

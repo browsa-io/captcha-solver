@@ -31,7 +31,18 @@ function typeRow(k: Kind): HTMLTableRowElement {
   name.scope = 'row';
   const g = el('span', 'glyph');
   g.setAttribute('aria-hidden', 'true');
-  g.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[KIND_INFO[k].glyph]}</svg>`;
+  const mark = KIND_INFO[k].mark;
+  if (mark) {
+    const img = el('img');
+    img.src = 'marks/' + mark;
+    img.alt = '';
+    img.width = 16;
+    img.height = 16;
+    g.classList.add('mark');
+    g.append(img);
+  } else {
+    g.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[KIND_INFO[k].glyph]}</svg>`;
+  }
   name.prepend(g);
   const na = IS_FIREFOX && !!KIND_INFO[k].trusted;
   const sel = el('select');

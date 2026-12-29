@@ -26,61 +26,62 @@ export type Kind = 'recaptcha' | 'text' | 'geetest' | 'awswaf' | 'hcaptcha' | 't
 export interface KindInfo {
   name: string;
   glyph: GlyphName;        // the small neutral picture of what the puzzle looks like (src/lib/glyphs.ts)
+  mark?: string;           // file in marks/ (static/marks): the provider's own icon, shown instead of the glyph
   credits: boolean;        // a solve calls Browsa's API (and is billed); false: solved in the page alone, free
   trusted?: boolean;       // needs "Trusted input" (real pointer events through the browser's debugger)
   manual?: boolean;        // never found by itself: only the person's right-click ("solve this captcha") starts it
 }
 
 export const KIND_INFO: Record<Kind, KindInfo> = {
-  recaptcha: { name: 'reCAPTCHA', glyph: 'box', credits: true },
+  recaptcha: { name: 'reCAPTCHA', glyph: 'box', mark: 'recaptcha.png', credits: true },
   text: { name: 'Image text', glyph: 'text', credits: true },
-  geetest: { name: 'GeeTest', glyph: 'slider', credits: true },
-  awswaf: { name: 'AWS WAF', glyph: 'puzzle', credits: true },
-  hcaptcha: { name: 'hCaptcha', glyph: 'click', credits: true },
+  geetest: { name: 'GeeTest', glyph: 'slider', mark: 'geetest-mark.png', credits: true },
+  awswaf: { name: 'AWS WAF', glyph: 'puzzle', mark: 'aws.png', credits: true },
+  hcaptcha: { name: 'hCaptcha', glyph: 'click', mark: 'hcaptcha.png', credits: true },
   // the checkbox ignores script-made clicks (10 Dec: a DOM click never moved the widget, a trusted one did), so it needs Trusted input
-  turnstile: { name: 'Turnstile', glyph: 'box', credits: false, trusted: true },
-  cfchallenge: { name: 'Cloudflare check', glyph: 'box', credits: false, trusted: true },
-  altcha: { name: 'ALTCHA', glyph: 'box', credits: false },
+  turnstile: { name: 'Turnstile', glyph: 'box', mark: 'cloudflare.svg', credits: false, trusted: true },
+  cfchallenge: { name: 'Cloudflare check', glyph: 'box', mark: 'cloudflare.svg', credits: false, trusted: true },
+  altcha: { name: 'ALTCHA', glyph: 'box', mark: 'altcha.svg', credits: false },
   // Chrome only: Trusted input is chrome.debugger, which Firefox does not give add-ons. Listed, it solves when Trusted
   // input is on; otherwise the page shows the one-line needs_trusted notice ("needs Trusted input (Options)")
-  presshold: { name: 'Press & hold', glyph: 'hold', credits: false, trusted: true },
+  presshold: { name: 'Press & hold', glyph: 'hold', mark: 'human.svg', credits: false, trusted: true },
   // solved in the page (knob to the end target, no API call); DataDome refuses script-made pointer events
-  datadome: { name: 'DataDome slider', glyph: 'slider', credits: false, trusted: true },
-  rcaudio: { name: 'reCAPTCHA audio', glyph: 'audio', credits: true },
-  gt4match: { name: 'GeeTest IconCrush', glyph: 'puzzle', credits: true },
-  gt4gobang: { name: 'GeeTest gobang', glyph: 'puzzle', credits: true },
-  gt4icon: { name: 'GeeTest icons', glyph: 'click', credits: true },
-  gt4nine: { name: 'GeeTest nine photos', glyph: 'click', credits: true },
-  gt4svg: { name: 'GeeTest shapes', glyph: 'click', credits: true },
-  tcslide: { name: 'Tencent slide', glyph: 'slider', credits: true },
-  tcclick: { name: 'Tencent click', glyph: 'click', credits: true },
-  ydslide: { name: 'NetEase slide', glyph: 'slider', credits: true },
-  ydinference: { name: 'NetEase tile swap', glyph: 'puzzle', credits: true },
-  ydicon: { name: 'NetEase icons', glyph: 'click', credits: true },
-  dxrotate: { name: 'Dingxiang rotate', glyph: 'rotate', credits: true },
-  mtcaptcha: { name: 'MTCaptcha', glyph: 'text', credits: true },
-  cutcaptcha: { name: 'Cutcaptcha', glyph: 'slider', credits: true, trusted: true },   // its check takes only real input (22 Nov: DOM events never got past the box)
-  cybersiara: { name: 'CyberSiARA', glyph: 'slider', credits: true },
+  datadome: { name: 'DataDome slider', glyph: 'slider', mark: 'datadome.png', credits: false, trusted: true },
+  rcaudio: { name: 'reCAPTCHA audio', glyph: 'audio', mark: 'recaptcha.png', credits: true },
+  gt4match: { name: 'GeeTest IconCrush', glyph: 'puzzle', mark: 'geetest-mark.png', credits: true },
+  gt4gobang: { name: 'GeeTest gobang', glyph: 'puzzle', mark: 'geetest-mark.png', credits: true },
+  gt4icon: { name: 'GeeTest icons', glyph: 'click', mark: 'geetest-mark.png', credits: true },
+  gt4nine: { name: 'GeeTest nine photos', glyph: 'click', mark: 'geetest-mark.png', credits: true },
+  gt4svg: { name: 'GeeTest shapes', glyph: 'click', mark: 'geetest-mark.png', credits: true },
+  tcslide: { name: 'Tencent slide', glyph: 'slider', mark: 'tencent-cloud.png', credits: true },
+  tcclick: { name: 'Tencent click', glyph: 'click', mark: 'tencent-cloud.png', credits: true },
+  ydslide: { name: 'NetEase slide', glyph: 'slider', mark: 'netease-yidun.png', credits: true },
+  ydinference: { name: 'NetEase tile swap', glyph: 'puzzle', mark: 'netease-yidun.png', credits: true },
+  ydicon: { name: 'NetEase icons', glyph: 'click', mark: 'netease-yidun.png', credits: true },
+  dxrotate: { name: 'Dingxiang rotate', glyph: 'rotate', mark: 'dingxiang.png', credits: true },
+  mtcaptcha: { name: 'MTCaptcha', glyph: 'text', mark: 'mtcaptcha.svg', credits: true },
+  cutcaptcha: { name: 'Cutcaptcha', glyph: 'slider', mark: 'cutcaptcha.svg', credits: true, trusted: true },   // its check takes only real input (22 Nov: DOM events never got past the box)
+  cybersiara: { name: 'CyberSiARA', glyph: 'slider', mark: 'cybersiara.svg', credits: true },
   gclick: { name: 'Click in order', glyph: 'click', credits: true, manual: true },
   gslider: { name: 'Slider puzzle', glyph: 'slider', credits: true, manual: true },
   gaudio: { name: 'Audio digits', glyph: 'audio', credits: true, manual: true },
   gquestion: { name: 'Question in words', glyph: 'text', credits: true, manual: true },
-  smslide: { name: 'Shumei slide', glyph: 'slider', credits: true },
-  lemin: { name: 'Lemin', glyph: 'slider', credits: true },
-  arcaptcha: { name: 'ARCaptcha', glyph: 'click', credits: true },
-  captchafox: { name: 'CaptchaFox', glyph: 'box', credits: false },
+  smslide: { name: 'Shumei slide', glyph: 'slider', mark: 'shumei.png', credits: true },
+  lemin: { name: 'Lemin', glyph: 'slider', mark: 'lemin.png', credits: true },
+  arcaptcha: { name: 'ARCaptcha', glyph: 'click', mark: 'arcaptcha.png', credits: true },
+  captchafox: { name: 'CaptchaFox', glyph: 'box', mark: 'captchafox.svg', credits: false },
   privatecaptcha: { name: 'Private Captcha', glyph: 'box', credits: false },
   trustcaptcha: { name: 'TrustCaptcha', glyph: 'box', credits: false },
   captchaeu: { name: 'captcha.eu', glyph: 'box', credits: false },
-  smauto: { name: 'Shumei slide to the end', glyph: 'slider', credits: false },
-  dxslide: { name: 'Dingxiang slide', glyph: 'slider', credits: true },
+  smauto: { name: 'Shumei slide to the end', glyph: 'slider', mark: 'shumei.png', credits: false },
+  dxslide: { name: 'Dingxiang slide', glyph: 'slider', mark: 'dingxiang.png', credits: true },
   iconcaptcha: { name: 'IconCaptcha', glyph: 'click', credits: true },
-  friendly: { name: 'Friendly Captcha', glyph: 'box', credits: false },
-  prosopo: { name: 'Prosopo Procaptcha', glyph: 'click', credits: true, trusted: true },   // only Trusted input passes (26 Dec: 15 of 16 with it)
-  yandex: { name: 'Yandex SmartCaptcha', glyph: 'text', credits: true },
-  arkose: { name: 'Arkose', glyph: 'rotate', credits: true },
-  gt4word: { name: 'GeeTest words', glyph: 'click', credits: true },
-  gt4phrase: { name: 'GeeTest phrases', glyph: 'click', credits: true },
+  friendly: { name: 'Friendly Captcha', glyph: 'box', mark: 'friendly-captcha.png', credits: false },
+  prosopo: { name: 'Prosopo Procaptcha', glyph: 'click', mark: 'prosopo.png', credits: true, trusted: true },   // only Trusted input passes (26 Dec: 15 of 16 with it)
+  yandex: { name: 'Yandex SmartCaptcha', glyph: 'text', mark: 'yandex-smartcaptcha.png', credits: true },
+  arkose: { name: 'Arkose', glyph: 'rotate', mark: 'arkose.png', credits: true },
+  gt4word: { name: 'GeeTest words', glyph: 'click', mark: 'geetest-mark.png', credits: true },
+  gt4phrase: { name: 'GeeTest phrases', glyph: 'click', mark: 'geetest-mark.png', credits: true },
 };
 export const KINDS = Object.keys(KIND_INFO) as Kind[];
 

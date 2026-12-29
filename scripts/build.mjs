@@ -61,6 +61,7 @@ copy('src/options/options.css', 'options.css');
 copy('src/_locales', '_locales');
 copy('static/icons', 'icons');
 copy('static/fonts', 'fonts');
+copy('static/marks', 'marks');
 copy('static/privacy.html', 'privacy.html');
 if (automation) {
   const conf = JSON.parse(fs.readFileSync(automation, 'utf8'));
