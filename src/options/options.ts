@@ -1,4 +1,5 @@
 // The settings page: everything the panel has no room for. Each control saves as it changes.
+import { GLYPHS } from '../lib/glyphs';
 import { type ButtonPos, type Config, type Kind, KINDS, KIND_INFO, IS_FIREFOX, apiBaseProblem, exported, imported, listed, load, save, enableTrusted, waitsForTrusted, setTypeMode, typeMode, type TypeMode } from '../lib/config';
 import { localize, t, type MsgKey } from '../lib/i18n';
 import { tagLinks } from '../lib/source';
@@ -28,6 +29,10 @@ function typeRow(k: Kind): HTMLTableRowElement {
   tr.dataset.type = k;
   const name = el('th', '', KIND_INFO[k].name);
   name.scope = 'row';
+  const g = el('span', 'glyph');
+  g.setAttribute('aria-hidden', 'true');
+  g.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[KIND_INFO[k].glyph]}</svg>`;
+  name.prepend(g);
   const na = IS_FIREFOX && !!KIND_INFO[k].trusted;
   const sel = el('select');
   sel.setAttribute('aria-label', t('l_type_mode', KIND_INFO[k].name));

@@ -20,7 +20,7 @@ in 0.6.3). No new permission: the manifests differ from 0.6.1 in the version num
   clicks; the reCAPTCHA audio clip is read correctly in Firefox.
 - **Simpler settings and popup**: Options has the key, Auto or Manual and the skip list on top, and everything else
   under a closed Advanced section; "Solve" and "By itself" are one On / Ask / Off choice per type (the stored settings are
-  unchanged). With no key the popup shows only the create-account button and the key field. Types that need Trusted input
+  unchanged). Each type has a small icon of what the puzzle looks like. With no key the popup shows only the create-account button and the key field. Types that need Trusted input
   read "off until Trusted input", with Enable, and are not counted as on. "That was wrong" is now "Ask for a refund".
   Balance and costs are shown in dollars (1 credit = $0.10).
 - **Not supported yet**: Cloudflare's check page.

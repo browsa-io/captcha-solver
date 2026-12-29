@@ -172,3 +172,8 @@ test('a type that needs Trusted input waits for it: Turnstile, DataDome, Cutcapt
   assert.deepEqual(waiting(cfg({})), ['cutcaptcha', 'datadome', 'presshold', 'prosopo', 'turnstile']);
   assert.deepEqual(waiting(cfg({ trustedInput: true })), []);
 });
+
+test('every type has a glyph that exists in the glyph set', async () => {
+  const { GLYPHS } = await load('src/lib/glyphs.ts');
+  for (const k of C.KINDS) assert.ok(GLYPHS[C.KIND_INFO[k].glyph], k);
+});
