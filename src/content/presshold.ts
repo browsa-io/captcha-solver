@@ -11,7 +11,7 @@ import { report } from '../lib/msg';
 import { IS_FIREFOX } from '../lib/config';
 
 const MAX_HOLD_S = 13;                       // upper limit of one hold: the bar fills in 1.5 to 12 s
-const RETRY_HOLD_S: [number, number] = [10, 12];   // the retry is a plain hold this long (25 Dec: 2 of 2 passed)
+const SETTLE_S = 2.5;                        // the button at rest this long before the press (press_hold.py settle_s)
 const HOLDS = 2;                             // the first hold and one retry
 const DONE = /completed/i;
 
@@ -72,7 +72,7 @@ export function afterHold(holds: number, still: ReturnType<typeof stillBlocked>)
 }
 
 /** Let go of a hold `s` seconds in: the check went away, the bar is full (label "completed") once `target` seconds
- * have passed, or the upper limit. The first hold has target 0 (let go when full), the retry a plain 10 to 12 s. */
+ * have passed, or the upper limit. Every hold has target 0 (let go when full), as press_hold.py. */
 export function letGo(s: number, done: boolean, gone: boolean, target: number): boolean {
   return gone || s >= MAX_HOLD_S || (done && s >= target);
 }
@@ -107,22 +107,22 @@ export async function runPressHold(ctx: Ctx) {
           else await sleep(0.5);
         }
         if (!btn) { end('failed', 'hold_failed', first.box); return; }
-        await idle(0.6, 1.4);
+        await sleep(SETTLE_S + Math.random() * 0.4);
         btn = holdButton() || btn;                       // it may have moved while the hand came
         const [x, y, w, h] = btn.box;
         const px = Math.round(x + w * (0.4 + Math.random() * 0.2)), py = Math.round(y + h * (0.4 + Math.random() * 0.2));
-        const target = held.length ? RETRY_HOLD_S[0] + Math.random() * (RETRY_HOLD_S[1] - RETRY_HOLD_S[0]) : 0;
         report('presshold', 'round', { n: held.length + 1 });   // a pass shows its holds (the next page ends it)
         const hold = await holdAt(px, py);
         if (!hold.ok) { ctx.end('presshold', 'skipped', { reason: 'needs_trusted', anchor: btn.box }); return; }
         const pressed = performance.now();
         try {
           for (;;) {
-            await sleep(0.25 + Math.random() * 0.15);
-            if (Math.random() < 0.6) await hold.tremble();
+            // press_hold.py's pace: a tremor move about 3 times a second, no long still gaps (the add-on's 1.6/s was refused)
+            await sleep(0.07 + Math.random() * 0.11);
+            if (Math.random() < 0.55) await hold.tremble();
             // a moment with no button readable (HUMAN redraws its frame) is not "full" (24 Dec: holds of 3 to 10 s
             // ended that way and were refused); 25 Dec: the old 25 s limit is twice the fill and was refused
-            if (letGo((performance.now() - pressed) / 1000, DONE.test(label(holdButton())), !container(), target)) break;
+            if (letGo((performance.now() - pressed) / 1000, DONE.test(label(holdButton())), !container(), 0)) break;
           }
           await idle(0.45, 0.9);                         // a person lets go a moment after it fills
         } finally {

@@ -25,13 +25,13 @@ The stores may still serve an earlier version than this source; `package.json` h
 3. Click the extension's icon, paste the key, **Save**.
 
 Each answer the service gives uses Browsa credits (a picture puzzle can take several answers); an answer it cannot
-give is free. The panel shows what each captcha was charged and what is left, and one click on "That was wrong"
+give is free. The panel shows what each captcha was charged and what is left, and one click on "Ask for a refund"
 reports the last answer of a solve a site refused (Browsa decides about refunds).
 
 ## Settings
 
-The panel has the key, on/off, Auto or Manual, Solve, a switch per type, and this site's switches. **Options** has
-the rest: for every type "Solve" and "By itself" separately, extra tries after a failed solve and the wait before
+The panel has the key, on/off, Auto or Manual, Solve, and this site's switches. **Options** has the key, Auto or
+Manual and the skip list on top, and the rest under Advanced: On, Ask or Off for every type, extra tries after a failed solve and the wait before
 each, where the Solve button shows on the page, a skip list or "only the sites below", the sites where picture text
 is solved without asking, Trusted input, the server, and export and import of the settings (your key stays out of
 the file unless you tick it).
@@ -129,8 +129,9 @@ On for a new install in Chrome unless noted. Counted on the widget's own pass st
 | reCAPTCHA audio | already on | 16 of 16, median 16.6 s |
 | Arkose (arrows) | already on | 15 of 16, median 29 s |
 | Private Captcha, TrustCaptcha, captcha.eu, Shumei slide to the end, Dingxiang slide | see 0.6.2 | 16 of 16 each, medians 20.8 s, 6.2 s, 5.8 s, 8.3 s, 32 s |
+| Press & hold (needs Trusted input) | 16 of 16, median 26 s on a trusted home connection | not supported in Firefox |
 
-43 types are on for a new install in Chrome, 36 in Firefox (counted as the popup counts them). Not supported yet: press and hold, Cloudflare's check page.
+44 types are on for a new install in Chrome, 36 in Firefox (counted as the popup counts them). Press & hold works on a normal home connection; a store may refuse it on an address it already distrusts. Not supported yet: Cloudflare's check page.
 
 ### New in 0.6.2 (measured 27 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
 
@@ -248,7 +249,7 @@ in Options), and only in these cases:
   - At most 3 automatic solves per page load and 10 per site per hour. After an answer was typed, the next picture
     on that page waits 30 s. A picture already solved is never sent again.
 - **Checking your key**, when you open the panel, when you change the key and after a paid solve: your key only.
-- **Reporting a wrong answer**, only when you press "That was wrong": your key and that answer's id.
+- **Reporting a wrong answer**, only when you press "Ask for a refund": your key and that answer's id.
 
 `test/e2e` checks this in real browsers: the browser's only way out is a recording proxy, and the run fails if an
 install, a solve and a report reach any host other than the page, the API and the welcome page.

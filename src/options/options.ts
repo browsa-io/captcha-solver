@@ -1,5 +1,5 @@
 // The settings page: everything the panel has no room for. Each control saves as it changes.
-import { type ButtonPos, type Config, type Kind, KINDS, KIND_INFO, IS_FIREFOX, apiBaseProblem, exported, imported, listed, load, save } from '../lib/config';
+import { type ButtonPos, type Config, type Kind, KINDS, KIND_INFO, IS_FIREFOX, apiBaseProblem, exported, imported, listed, load, save, enableTrusted, waitsForTrusted, setTypeMode, typeMode, type TypeMode } from '../lib/config';
 import { localize, t, type MsgKey } from '../lib/i18n';
 import { tagLinks } from '../lib/source';
 
@@ -29,19 +29,23 @@ function typeRow(k: Kind): HTMLTableRowElement {
   const name = el('th', '', KIND_INFO[k].name);
   name.scope = 'row';
   const na = IS_FIREFOX && !!KIND_INFO[k].trusted;
-  const box = (field: 'types' | 'autoTypes', label: MsgKey) => {
-    const td = el('td');
-    const i = el('input');
-    i.type = 'checkbox';
-    i.dataset.field = field;
-    i.setAttribute('aria-label', t(label, KIND_INFO[k].name));
-    i.disabled = na;
-    i.addEventListener('change', () => update({ [field]: { ...cfg[field], [k]: i.checked } } as Partial<Config>));
-    td.append(i);
-    return td;
-  };
-  const note = na ? t('t_no_trusted_firefox') : KIND_INFO[k].manual ? t('cost_right_click') : KIND_INFO[k].credits ? t('cost_credits') : KIND_INFO[k].trusted ? t('cost_free_trusted') : t('cost_in_page');
-  tr.append(name, box('types', 'l_solve_type'), box('autoTypes', 'l_auto_type'), el('td', 'note', note));
+  const sel = el('select');
+  sel.setAttribute('aria-label', t('l_type_mode', KIND_INFO[k].name));
+  sel.disabled = na;
+  sel.addEventListener('change', () => update(setTypeMode(cfg, k, sel.value as TypeMode)));
+  const choice = el('td');
+  choice.append(sel);
+  const { credits, manual, trusted } = KIND_INFO[k];
+  const note = el('td', 'note', na ? t('t_no_trusted_firefox') : manual ? t('cost_right_click')
+    : credits ? (trusted ? t('cost_credits_trusted') : t('cost_credits')) : trusted ? t('cost_free_trusted') : t('cost_in_page'));
+  if (trusted && !IS_FIREFOX) {
+    const b = el('button', 'ghost sm', t('a_enable'));
+    b.type = 'button';
+    b.setAttribute('aria-label', t('l_enable_trusted', KIND_INFO[k].name));
+    b.addEventListener('click', async () => { if (await enableTrusted()) void update({}); });
+    note.append(' ', b);
+  }
+  tr.append(name, choice, note);
   return tr;
 }
 
@@ -54,19 +58,20 @@ function render() {
   $('changeKey').hidden = false;
   for (const tr of Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[data-type]'))) {
     const k = tr.dataset.type as Kind;
-    tr.querySelectorAll<HTMLInputElement>('input').forEach((i) => {
-      const field = i.dataset.field as 'types' | 'autoTypes';
-      i.checked = !!cfg[field][k] && !(IS_FIREFOX && KIND_INFO[k].trusted);
-      // "by itself" means nothing for a type that is not solved at all, or that only a right-click starts
-      if (field === 'autoTypes' && !(IS_FIREFOX && KIND_INFO[k].trusted)) i.disabled = !cfg.types[k] || !!KIND_INFO[k].manual;
-      if (field === 'autoTypes' && KIND_INFO[k].manual) i.checked = false;
-    });
+    const sel = tr.querySelector('select')!;
+    const modes: TypeMode[] = KIND_INFO[k].manual ? ['ask', 'off'] : ['on', 'ask', 'off'];
+    const waits = waitsForTrusted(cfg, k);
+    sel.replaceChildren(...(waits ? [new Option(t('mode_waits'), 'wait'), new Option(t('mode_off'), 'off')] : modes.map((m) => new Option(t(`mode_${m}` as MsgKey), m))));
+    sel.value = IS_FIREFOX && KIND_INFO[k].trusted ? 'off' : waits ? 'wait' : typeMode(cfg, k);
+    const enable = tr.querySelector('button');
+    if (enable) enable.hidden = !waits;
   }
   const set = (id: string, v: string) => { const e = $<HTMLInputElement>(id); if (document.activeElement !== e) e.value = v; };
   set('retries', String(cfg.retries));
   set('retryDelay', String(cfg.retryDelay));
   $<HTMLInputElement>('retryDelay').disabled = cfg.retries === 0;
   $<HTMLSelectElement>('button').value = cfg.button;
+  document.querySelectorAll<HTMLInputElement>('input[name=mode]').forEach((r) => { r.checked = (r.value === 'auto') === cfg.auto; });
   document.querySelectorAll<HTMLInputElement>('input[name=siteMode]').forEach((r) => { r.checked = r.value === cfg.siteMode; });
   $('skipField').hidden = cfg.siteMode !== 'all';
   $('onlyField').hidden = cfg.siteMode !== 'allow';
@@ -106,6 +111,9 @@ async function main() {
   $('version').textContent = 'v' + chrome.runtime.getManifest().version;
   for (const k of KINDS) (listed(k) ? $('typeRows') : $('unlistedRows')).append(typeRow(k));
   render();
+  const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+  for (let d = target?.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+  target?.scrollIntoView();
 
   const number = (id: 'retries' | 'retryDelay') => $(id).addEventListener('change', (e) => {
     const v = (e.target as HTMLInputElement).value;
@@ -132,6 +140,9 @@ async function main() {
   $('allOn').addEventListener('click', () => all(true));
   $('allOff').addEventListener('click', () => all(false));
   $('button').addEventListener('change', (e) => update({ button: (e.target as HTMLSelectElement).value as ButtonPos }));
+  document.querySelectorAll<HTMLInputElement>('input[name=mode]').forEach((r) => {
+    r.addEventListener('change', () => { if (r.checked) void update({ auto: r.value === 'auto' }); });
+  });
   document.querySelectorAll<HTMLInputElement>('input[name=siteMode]').forEach((r) => {
     r.addEventListener('change', () => { if (r.checked) void update({ siteMode: r.value as Config['siteMode'] }); });
   });
@@ -141,12 +152,8 @@ async function main() {
   $('submitText').addEventListener('change', (e) => update({ submitText: (e.target as HTMLInputElement).checked }));
   $('trustedInput').addEventListener('change', async (e) => {
     const box = e.target as HTMLInputElement;
-    if (box.checked && chrome.permissions) {
-      // asked only here, on the person's click: the debugger lets the extension send real pointer events
-      const granted = await chrome.permissions.request({ permissions: ['debugger', 'webNavigation'] as any }).catch(() => false);
-      if (!granted) { box.checked = false; return; }
-    }
-    void update({ trustedInput: box.checked });
+    if (!box.checked) return void update({ trustedInput: false });
+    if (await enableTrusted()) void update({}); else box.checked = false;
   });
 
   const baseCheck = () => {

@@ -221,7 +221,9 @@ export async function drag(a: Point, b: Point) {
 /** Press and keep holding at a point (press and hold puzzles), until release() is called. Trusted input only:
  * returns false when the browser's debugger is not available (the puzzle checks for real input). */
 export async function holdAt(x: number, y: number): Promise<{ ok: boolean; tremble: () => Promise<void>; release: () => Promise<void> }> {
-  const approach = planMove(from(), [x, y], 40, rng, viewport());
+  // the first move comes from below left of the button, as press_hold.py's approach_path, not from the window's edge
+  const start: Point = last || [Math.max(5, x - 160 - rng() * 260), Math.min(window.innerHeight - 5, y + 140 + rng() * 240)];
+  const approach = planMove(start, [x, y], 40, rng, viewport());
   const tApp = approach.length ? approach[approach.length - 1].t : 0;
   const steps = [...moves(approach, 0, 0), { t: tApp + prePress(rng), type: 'down' as const, x, y, buttons: 1 }];
   const r = await bg<{ ok: boolean }>('trusted', { gesture: { steps }, frameUrl: location.href });
@@ -235,11 +237,11 @@ export async function holdAt(x: number, y: number): Promise<{ ok: boolean; tremb
       jy = Math.min(y + 1.2, Math.max(y - 1.2, jy + (rng() - 0.5) * 1.0));
       await bg('trusted', { gesture: { steps: [{ t: 0, type: 'move', x: Math.round(jx * 100) / 100, y: Math.round(jy * 100) / 100, buttons: 1 }] }, frameUrl: location.href });
     },
+    // let go where the tremor left the pointer, with no move of its own (press_hold.py; a 1-2 px jump just before
+    // the release was the add-on's tell, 28 Dec)
     release: async () => {
-      // a hand drifts a little while it holds; release where it is
-      const dx = Math.round((rng() - 0.5) * 3), dy = Math.round((rng() - 0.5) * 3);
-      await bg('trusted', { gesture: { steps: [{ t: 0, type: 'move', x: x + dx, y: y + dy, buttons: 1 },
-        { t: 0.05, type: 'up', x: x + dx, y: y + dy, buttons: 0 }] }, frameUrl: location.href });
+      await bg('trusted', { gesture: { steps: [{ t: 0, type: 'up', x: jx, y: jy, buttons: 0 }] }, frameUrl: location.href });
+      last = [jx, jy];
     },
   };
 }

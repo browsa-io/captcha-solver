@@ -25,8 +25,9 @@ test('defaults: every type solves by itself once it is on; one extra try after 3
 
 test('listed types are on for a new install; the rest are off until they pass', () => {
   for (const k of C.KINDS) assert.equal(C.DEFAULTS.types[k], C.LISTED.includes(k), k);
-  assert.deepEqual(C.LISTED, ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha', 'hcaptcha', 'rcaudio', 'gt4icon', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio', 'smslide', 'lemin', 'arcaptcha', 'friendly', 'yandex', 'turnstile', 'captchafox', 'gt4phrase', 'gt4word', 'arkose', 'prosopo', 'privatecaptcha', 'trustcaptcha', 'captchaeu', 'smauto', 'dxslide', 'gquestion', 'iconcaptcha', 'datadome', 'cybersiara']);
-  for (const k of ['presshold', 'cfchallenge']) assert.equal(C.listed(k), false, k);
+  assert.deepEqual(C.LISTED, ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha', 'hcaptcha', 'rcaudio', 'gt4icon', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha', 'cutcaptcha', 'gslider', 'gclick', 'gaudio', 'smslide', 'lemin', 'arcaptcha', 'friendly', 'yandex', 'turnstile', 'captchafox', 'gt4phrase', 'gt4word', 'arkose', 'prosopo', 'privatecaptcha', 'trustcaptcha', 'captchaeu', 'smauto', 'dxslide', 'gquestion', 'iconcaptcha', 'datadome', 'cybersiara', 'presshold']);
+  for (const k of ['cfchallenge']) assert.equal(C.listed(k), false, k);
+  assert.equal(C.listed('presshold'), true);
   // the list is per browser: in Firefox reCAPTCHA (under the bar in a driven Firefox), AWS WAF (no puzzle shown) wait;
   // Tencent and the right-click kinds passed there (0.4.1), GeeTest v4's four puzzles too (0.4.2)
   assert.deepEqual(F.LISTED, ['recaptcha', 'text', 'geetest', 'altcha', 'hcaptcha', 'rcaudio', 'gt4icon', 'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate', 'mtcaptcha', 'gslider', 'gclick', 'gaudio', 'smslide', 'lemin', 'arcaptcha', 'friendly', 'yandex', 'captchafox', 'gt4word', 'arkose', 'privatecaptcha', 'trustcaptcha', 'captchaeu', 'smauto', 'dxslide', 'gquestion', 'iconcaptcha']);
@@ -130,12 +131,12 @@ test('the API error is made finer by its description: wrong key, trial used up, 
 
 test('the header: trial left when the API reports one, else the balance; states in words', () => {
   const at = Date.now();
-  assert.equal(M.balanceLine({ state: 'ok', balance: 1983.596, unit: 'credits', at }).text, '1,983.596 credits');
+  assert.equal(M.balanceLine({ state: 'ok', balance: 1983.596, unit: 'credits', at }).text, '$198.36');
   assert.equal(M.balanceLine({ state: 'ok', balance: 100, unit: 'credits', at, trial: { total: 25, used: 4, left: 21, dailyLimit: 10, usedToday: 4 } }).text, '21 of 25 free solves left');
-  assert.match(M.balanceLine({ state: 'ok', balance: 100, unit: 'credits', at, trial: { total: 25, used: 4, left: 21, dailyLimit: 10, usedToday: 4 } }).title, /100 credits.*10 a day.*4 used today/);
+  assert.match(M.balanceLine({ state: 'ok', balance: 100, unit: 'credits', at, trial: { total: 25, used: 4, left: 21, dailyLimit: 10, usedToday: 4 } }).title, /\$10 .*10 a day.*4 used today/);
   assert.equal(M.balanceLine({ state: 'trial_used', at }).text, 'Free solves used up');
   assert.equal(M.balanceLine({ state: 'refused', at }).text, 'Key refused');
-  assert.equal(M.balanceLine({ state: 'no_credits', at }).text, '0 credits');
+  assert.equal(M.balanceLine({ state: 'no_credits', at }).text, '$0');
   assert.equal(M.balanceLine({ state: 'offline', at }).text, 'Offline');
   assert.equal(M.balanceLine(null).text, '');
   assert.equal(M.balanceLine({ state: 'ok', balance: 1.5, unit: 'usd', at }).text, '$' + '1.5');
@@ -143,7 +144,8 @@ test('the header: trial left when the API reports one, else the balance; states 
   assert.equal(M.keyNotice({ state: 'trial_used', at }).link.href, ERR('https://app.browsa.io/dashboard/credits'));
   assert.equal(M.keyNotice({ state: 'refused', at }).link.href, ERR('https://app.browsa.io/dashboard/keys'));
   assert.match(M.keyNotice({ state: 'offline', at }).text, /connection/);
-  assert.equal(M.amount(0.008, 'credits'), '0.008 credits');
+  assert.equal(M.amount(0.008, 'credits'), '$0.0008');
+  assert.equal(M.amount(10, 'credits'), '$1');
   assert.equal(M.amount(0.0004, 'usd'), '$' + '0.0004');
 });
 
@@ -151,4 +153,22 @@ test('guard: a type whose by-itself switch is off is still solved from the Solve
   const g = new G.Guard(() => 1000);
   const c = cfg({ autoTypes: { geetest: false } });
   assert.deepEqual(g.decide(c, { kind: 'geetest', why: 'button', host: 'a.com', tabId: 1, verified: false }), { ok: true });
+});
+
+test('one choice per type keeps the two stored switches: on, ask, off', () => {
+  const d = cfg({});
+  const after = (c, k, m) => C.merge(c, C.setTypeMode(c, k, m));
+  for (const m of ['on', 'ask', 'off']) assert.equal(C.typeMode(after(d, 'geetest', m), 'geetest'), m, m);
+  const ask = after(d, 'geetest', 'ask');
+  assert.deepEqual([ask.types.geetest, ask.autoTypes.geetest], [true, false]);
+  const off = after(ask, 'geetest', 'off');
+  assert.deepEqual([off.types.geetest, off.autoTypes.geetest], [false, false], 'off leaves the by-itself switch alone');
+  assert.equal(C.typeMode(d, 'gclick'), 'ask', 'a right-click kind is never on');
+  assert.equal(after(d, 'gclick', 'ask').autoTypes.gclick, true, 'and its by-itself switch is not written');
+});
+
+test('a type that needs Trusted input waits for it: Turnstile, DataDome, Cutcaptcha, Prosopo and Press & hold by default', () => {
+  const waiting = (c) => C.KINDS.filter((k) => C.waitsForTrusted(c, k)).sort();
+  assert.deepEqual(waiting(cfg({})), ['cutcaptcha', 'datadome', 'presshold', 'prosopo', 'turnstile']);
+  assert.deepEqual(waiting(cfg({ trustedInput: true })), []);
 });

@@ -25,7 +25,6 @@
     <section class="onboard" id="onboard" hidden>
       <a class="primary btn wide" id="getKey" href="https://app.browsa.io/signup" target="_blank" rel="noopener" aria-describedby="onboardNote" data-i18n="a_create_account"></a>
       <p class="note" id="onboardNote" data-i18n="onboard"></p>
-      <button type="button" class="ghost" id="haveKey" data-i18n="a_have_key"></button>
     </section>
 
     <section class="keybox" id="keyBox" hidden>
@@ -41,7 +40,7 @@
       <button id="solve" class="primary big" type="button" data-i18n="a_solve"></button>
     </section>
 
-    <div class="seg" role="radiogroup" data-i18n-label="l_mode">
+    <div class="seg" id="modeSeg" role="radiogroup" data-i18n-label="l_mode">
       <button type="button" role="radio" data-mode="auto" data-i18n="mode_auto" data-i18n-title="t_mode_auto"></button>
       <button type="button" role="radio" data-mode="manual" data-i18n="mode_manual" data-i18n-title="t_mode_manual"></button>
     </div>
@@ -52,16 +51,16 @@
       <label class="mini"><input type="checkbox" id="skipSite"><span data-i18n="skip_site"></span></label>
     </section>
 
-    <section class="log" data-i18n-label="l_recent">
+    <section class="log" id="recent" data-i18n-label="l_recent">
       <ol id="log"></ol>
       <button type="button" class="link more" id="moreLog" aria-expanded="false" aria-controls="log" hidden></button>
     </section>
 
-    <section class="typesrow">
+    <section class="typesrow" id="typesRow">
       <span id="typeCount"></span>
       <button type="button" class="ghost sm" id="manageTypes" data-i18n="a_manage"></button>
     </section>
-    <p class="hint" id="typeHint" hidden></p>
+    <p class="hint waiting" id="typeHint" hidden><span id="waitCount"></span><button type="button" class="ghost sm" id="enableTrusted" data-i18n="a_enable"></button></p>
 
     <footer class="foot">
       <button type="button" class="link" id="openOptions" data-i18n="a_options"></button>

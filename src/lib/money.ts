@@ -7,9 +7,12 @@ import { tagged } from './source';
 
 const num = (n: number, max = 3) => n.toLocaleString('en-US', { maximumFractionDigits: max });
 
-/** An amount in the unit the API named: credits for a Browsa key, dollars otherwise. */
+const USD_PER_CREDIT = 0.1;
+
+/** An amount in dollars, whatever unit the API named (a Browsa key answers in credits). */
 export function amount(n: number, unit = 'credits'): string {
-  return unit === 'usd' ? '$' + num(n, 6) : t('n_credits', num(n));
+  const usd = unit === 'usd' ? n : n * USD_PER_CREDIT;
+  return '$' + num(usd, usd >= 1 ? 2 : 6);
 }
 
 export interface Line { text: string; tone: '' | 'bad' | 'warn'; title?: string }
@@ -19,7 +22,7 @@ export function balanceLine(k: KeyState | null | undefined): Line {
   if (!k) return { text: '', tone: '' };
   if (k.state === 'refused') return { text: t('bal_refused'), tone: 'bad' };
   if (k.state === 'trial_used') return { text: t('bal_trial_used'), tone: 'warn' };
-  if (k.state === 'no_credits') return { text: t('bal_zero'), tone: 'warn' };
+  if (k.state === 'no_credits') return { text: amount(0, 'usd'), tone: 'warn' };
   const bal = typeof k.balance === 'number' ? amount(k.balance, k.unit) : '';
   if (k.state === 'offline') return { text: t('bal_offline'), tone: 'warn', title: bal };
   if (k.state !== 'ok') return { text: '', tone: '' };

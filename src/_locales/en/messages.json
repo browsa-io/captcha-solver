@@ -29,9 +29,6 @@
   "solve_again": {
     "message": "Press Solve to try again."
   },
-  "n_credits": {
-    "message": "$1 credits"
-  },
   "n_rounds": {
     "message": "$1 rounds"
   },
@@ -47,14 +44,20 @@
   "a_turn_on": {
     "message": "Turn on"
   },
+  "a_enable": {
+    "message": "Enable"
+  },
+  "l_enable_trusted": {
+    "message": "Enable Trusted input for $1"
+  },
+  "n_types_waiting": {
+    "message": "$1 off until Trusted input"
+  },
   "a_get_key": {
     "message": "Get a free key"
   },
   "a_create_account": {
     "message": "Create a free account"
-  },
-  "a_have_key": {
-    "message": "I have a key"
   },
   "a_open_keys": {
     "message": "Open keys"
@@ -87,7 +90,7 @@
     "message": "Dismiss"
   },
   "a_wrong": {
-    "message": "That was wrong"
+    "message": "Ask for a refund"
   },
   "a_remove": {
     "message": "Remove"
@@ -108,7 +111,7 @@
     "message": "The solver is off. Nothing is solved."
   },
   "onboard": {
-    "message": "25 free solves, no card. Then paste your API key here."
+    "message": "25 free solves, no card. Then paste your API key below."
   },
   "l_api_key": {
     "message": "Browsa API key"
@@ -131,6 +134,21 @@
   "t_mode_manual": {
     "message": "Only when you press Solve"
   },
+  "l_type_mode": {
+    "message": "Solve $1"
+  },
+  "mode_on": {
+    "message": "On"
+  },
+  "mode_ask": {
+    "message": "Ask"
+  },
+  "mode_off": {
+    "message": "Off"
+  },
+  "mode_waits": {
+    "message": "Off until Trusted input"
+  },
   "t_solve": {
     "message": "Solve on this page (Alt+Shift+S)"
   },
@@ -139,9 +157,6 @@
   },
   "t_solve_refused": {
     "message": "Your key was refused"
-  },
-  "hint_presshold": {
-    "message": "Press & hold needs Trusted input (Options)."
   },
   "t_no_trusted_firefox": {
     "message": "Needs real pointer input, which Firefox does not offer to add-ons"
@@ -203,9 +218,6 @@
   "bal_trial_used": {
     "message": "Free solves used up"
   },
-  "bal_zero": {
-    "message": "0 credits"
-  },
   "bal_offline": {
     "message": "Offline"
   },
@@ -234,7 +246,7 @@
     "message": "This captcha type isn't supported yet"
   },
   "r_experimental_off": {
-    "message": "$1 is experimental and off. Switch it on in Options, under \"Not ready yet\"."
+    "message": "$1 is experimental and off. Switch it on in Options, Advanced, under \"Not ready yet\"."
   },
   "r_type_off_service": {
     "message": "Browsa's service does not solve this type right now."
@@ -291,7 +303,7 @@
     "message": "The solver is switched off"
   },
   "r_needs_trusted": {
-    "message": "$1 needs \"Trusted input\" (Options)"
+    "message": "$1 needs \"Trusted input\" (Options, Advanced)"
   },
   "r_no_trusted": {
     "message": "$1 needs real pointer input, which this browser does not offer"
@@ -375,7 +387,7 @@
     "message": "First right-click the captcha picture and choose \"this picture is a captcha\"."
   },
   "r_mark_saved": {
-    "message": "Saved for this site. Picture captchas here are now solved by themselves (Options, Sites)."
+    "message": "Saved for this site. Picture captchas here are now solved by themselves (Options, Advanced)."
   },
   "r_mark_failed": {
     "message": "Couldn't mark that. Right-click the captcha picture itself, then its answer field."
@@ -422,11 +434,17 @@
   "options_title": {
     "message": "Browsa Solver options"
   },
+  "o_advanced": {
+    "message": "Advanced"
+  },
+  "o_site_rules": {
+    "message": "Site rules"
+  },
   "o_types": {
     "message": "Captcha types"
   },
   "o_types_hint": {
-    "message": "Solve: the type is solved at all. By itself: without a click, when the panel is on Auto; off means it waits for the Solve button."
+    "message": "On: solved by itself while the mode is Auto. Ask: waits for the Solve button. Off: not solved."
   },
   "o_col_type": {
     "message": "Type"
@@ -434,20 +452,14 @@
   "o_col_solve": {
     "message": "Solve"
   },
-  "o_col_auto": {
-    "message": "By itself"
-  },
   "o_col_cost": {
     "message": "Cost"
   },
-  "l_solve_type": {
-    "message": "Solve $1"
-  },
-  "l_auto_type": {
-    "message": "Solve $1 by itself"
-  },
   "cost_credits": {
     "message": "Credits per answer; a puzzle can take several"
+  },
+  "cost_credits_trusted": {
+    "message": "Needs Trusted input; credits per answer"
   },
   "cost_right_click": {
     "message": "Credits per answer; only when you right-click it and choose \"solve this captcha\""

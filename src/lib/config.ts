@@ -189,7 +189,7 @@ export const IS_FIREFOX = TARGET === 'firefox';
 // hCaptcha in Firefox 162 (25 Dec 2026, headless, the live service, the vendor's demo, widget's own pass state, no form, load under 25):
 // 16 of 16 accepted, 0 wrong verdicts, median 16 s. GeeTest v4 icons in the same Firefox: 12 of 16 (4 timeouts after 3-4 wrong rounds), still off.
 // Friendly Captcha in Firefox 162 (24 Dec 2026, headless, same playground): 16 of 16 (v1 8, v2 8), 0 wrong verdicts, median about 8 s.
-// Press & hold, still off (28 Dec 2026, Chrome for Testing headless, the owner's Mac's own address, Walmart's block page after a home visit): every hold refused whatever its shape: the add-on 0 of 2 visits (4 holds), press_hold.py's own shape over raw CDP 0 of 2 (4 holds), a fixed 12-13 s hold 0 of 1 (2 holds); the bar filled every time (2.3-8.2 s), so the refusal is this browser and address, not the hold (harness/presshold-control.mjs).
+// Press & hold on this Mac (28 Dec 2026, Chrome for Testing headless, the owner's Mac's own address, Walmart's block page after a home visit): every hold refused whatever its shape: the add-on 0 of 2 visits (4 holds), press_hold.py's own shape over raw CDP 0 of 2 (4 holds), a fixed 12-13 s hold 0 of 1 (2 holds); the bar filled every time (2.3-8.2 s), so the refusal is this browser and address, not the hold (harness/presshold-control.mjs).
 const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
   'hcaptcha', 'rcaudio', 'gt4icon',
   'gt4match', 'gt4gobang', 'gt4nine', 'gt4svg', 'tcslide', 'tcclick', 'ydslide', 'ydinference', 'ydicon', 'dxrotate',
@@ -215,7 +215,13 @@ const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
   // DataDome slider (28 Dec 2026, a Browsa cloud browser of the Phantom family, Linux, 4 cores, no proxy, the add-on's Chrome build with Trusted input, the product's own captcha solving off, datadome.co, DataDome's own verdict: the page loads without its captcha frame, cookie set): 16 of 16, 0 wrong verdicts, median 11.8 s, no API call. Chrome only (needs Trusted input). Not reachable from the measuring Mac (0 of 8 before).
   'datadome',
   // CyberSiARA letters (28 Dec 2026, the live service, the vendor's own demo, no form, the vendor server's own SubmitCaptchInfo "success"): 16 of 16 accepted, 0 wrong verdicts; the 16 attempts were gathered over about 95 visits because the vendor shows its letters on a minority of visits (14 on a local headless Chrome, the last 2 in a Browsa cloud browser of the Phantom family, no proxy, the product's own captcha solving off). Chrome only (not measured in Firefox).
-  'cybersiara'];
+  'cybersiara',
+  // Press & hold (29 Dec 2026, Browsa cloud browser, Trusted input, built-in residential addresses, a store's block page after a home-page visit, the
+  // vendor's own verdict: the page behind loads and stays): 16 of 16 holds accepted, 0 wrong verdicts, median 26 s (4 needed the second hold).
+  // Counted only on addresses the store trusts (home page loads clean and gives its server cookie). On an address it already doubts
+  // (data-centre, a listed proxy) it refuses nearly every hold, 1 of 9, and the add-on reports those as failed.
+  'presshold',
+];
 // Yandex SmartCaptcha and CaptchaFox in Firefox 162 (25 Dec 2026, headless, the live service, the vendors' own pages, widget's own accepted state, no form, load under 25): Yandex 16 of 16, 0 wrong verdicts, median 21.3 s; CaptchaFox 16 of 16, 0 wrong verdicts, median 9.5 s.
 // GeeTest v4 icons in Firefox 162 (25 Dec 2026, headless, the live service, GeeTest's v4 demo, /demo/login verdict, load under 25, the prompt that lists every icon first): 15 of 16 (the miss: timeout after 4 rounds), 0 wrong verdicts, solve median 34 s.
 // Private Captcha, TrustCaptcha, captcha.eu (widget mode), Shumei slide to the end in Firefox 162 (28 Dec 2026, headless, the live service, the vendors' own pages, widget's own pass state, no form): 16 of 16 each, 0 wrong verdicts; medians 20.8 s, 6.2 s, 5.8 s, 8.3 s.
@@ -224,7 +230,7 @@ const MEASURED: Kind[] = ['recaptcha', 'text', 'geetest', 'awswaf', 'altcha',
 // reCAPTCHA picture grid in Firefox (28 Dec 2026, a Browsa cloud Firefox with this add-on in a saved profile, no proxy: the browser's own datacenter address, headless, the live service, Google's own demo, widget's own ticked state and token, no form): 16 of 16 accepted, 0 wrong verdicts, solve median 13.9 s (one slow solve of 159.7 s, the rest 11 to 26 s). 
 // reCAPTCHA audio fallback in Firefox (28 Dec 2026, a Browsa cloud Firefox, no proxy: the browser's own datacenter address, headless, the live service, Google's own demo, widget's own ticked state and token, no form, audio first): 16 of 16 accepted, 0 wrong verdicts, median 16.6 s (the clip is read as a Blob: the ArrayBuffer of Firefox's page-side response throws); the picture kind re-checked after the change: 4 of 4.
 // GeeTest v4 words in Firefox 162 (28 Dec 2026, headless, the live service, GeeTest's v4 demo, /demo/login verdict, no proxy, load 3 to 17): 15 of 16 accepted, 0 wrong verdicts, median 42.9 s (the miss: timeout after 4 rounds)
-const NOT_YET_IN_FIREFOX: Kind[] = ['awswaf', 'cutcaptcha', 'turnstile', 'gt4phrase', 'prosopo', 'datadome', 'cybersiara'];
+const NOT_YET_IN_FIREFOX: Kind[] = ['awswaf', 'cutcaptcha', 'turnstile', 'gt4phrase', 'prosopo', 'datadome', 'cybersiara', 'presshold'];
 
 // Types shown in the panel and named in the store texts. A type joins this list only after it passed (see above);
 // the others keep their code, stay off and read as "not supported yet" to the person.
@@ -331,6 +337,25 @@ export function hostIn(host: string, list: string[]): boolean {
   return list.some((s) => h === s || h.endsWith('.' + s));
 }
 export const hostSkipped = (host: string, skip: string[]) => hostIn(host, skip);
+
+/** On, but waiting for Trusted input: shown as off, not counted. (Firefox has no Trusted input at all.) */
+export const waitsForTrusted = (c: Config, k: Kind) => !IS_FIREFOX && !!KIND_INFO[k].trusted && c.types[k] && !c.trustedInput;
+
+/** Asked only on the person's click: the debugger lets the extension send real pointer events. */
+export async function enableTrusted(): Promise<boolean> {
+  if (chrome.permissions && !await chrome.permissions.request({ permissions: ['debugger', 'webNavigation'] as any }).catch(() => false)) return false;
+  await save({ trustedInput: true });
+  return true;
+}
+
+/** Options' one choice per type, over the two stored switches: on = solved by itself, ask = waits for Solve. A
+ * right-click-only kind is never "on". "off" keeps the by-itself switch as it was. */
+export type TypeMode = 'on' | 'ask' | 'off';
+export const typeMode = (c: Config, k: Kind): TypeMode => !c.types[k] ? 'off' : KIND_INFO[k].manual || c.autoTypes[k] === false ? 'ask' : 'on';
+export function setTypeMode(c: Config, k: Kind, m: TypeMode): Partial<Config> {
+  const types = { ...c.types, [k]: m !== 'off' };
+  return m === 'off' || KIND_INFO[k].manual ? { types } : { types, autoTypes: { ...c.autoTypes, [k]: m === 'on' } };
+}
 
 /** Why this kind may not be solved here, or '' when it may. The order is what the person should fix first. */
 export function gate(c: Config, kind: Kind, host: string): string {

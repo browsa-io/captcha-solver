@@ -1,4 +1,4 @@
-import { type Config, type Kind, KINDS, KIND_INFO, IS_FIREFOX, hostIn, hostSkipped, listed, load, save } from '../lib/config';
+import { type Config, type Kind, KINDS, KIND_INFO, IS_FIREFOX, hostIn, hostSkipped, listed, load, save, enableTrusted, waitsForTrusted } from '../lib/config';
 import { LINKS, VERDICTS, explain } from '../lib/reasons';
 import { hasMsg, localize, t } from '../lib/i18n';
 import { amount, balanceLine, keyNotice } from '../lib/money';
@@ -12,7 +12,6 @@ const REPORT_WINDOW_MS = 15 * 60_000;
 let cfg: Config;
 let host = '';
 let keyState: KeyState | null = null;
-let wantKeyField = false;
 let logOpen = false;
 let logRows: LogRow[] = [];
 
@@ -52,7 +51,7 @@ function detail(r: LogRow): HTMLElement | null {
   }
   if (typeof r.cost === 'number') w.append(el('span', 'cost', r.cost > 0 ? t('cost_charged', amount(r.cost, r.unit)) : t('cost_free')), ' ');
   if (r.reported === 'sent') {
-    w.append(el('span', 'rep', t('rep_sent') + ' ' + (r.reportNote || (r.refunded ? t('rep_refund', amount(r.refunded, r.refundUnit)) : t('rep_no_refund')))));
+    w.append(el('span', 'rep', t('rep_sent') + ' ' + (r.refunded ? t('rep_refund', amount(r.refunded, r.refundUnit)) : r.reportNote || t('rep_no_refund'))));
   } else if (r.reportNote) {
     w.append(el('span', 'rep', explain(r.reportNote).text + (r.reportFix ? ' ' + r.reportFix : '')));
   }
@@ -102,8 +101,9 @@ function drawLog() {
 function renderKey() {
   const has = !!cfg.apiKey;
   const st = has ? keyState?.state || 'unknown' : 'none';
-  $('onboard').hidden = has || wantKeyField;
-  $('keyBox').hidden = has || !wantKeyField;
+  // no key yet: create an account or paste one, nothing else
+  $('onboard').hidden = $('keyBox').hidden = has;
+  for (const id of ['card', 'modeSeg', 'recent', 'typesRow']) $(id).hidden = !has;
   $<HTMLInputElement>('apiKey').placeholder = t('ph_key');
   const msg = $('keyMsg');
   msg.replaceChildren();
@@ -123,11 +123,11 @@ function renderKey() {
 }
 
 function renderTypes() {
-  const on = KINDS.filter((k) => cfg.types[k] && !(IS_FIREFOX && KIND_INFO[k].trusted)).length;
+  const waiting = KINDS.filter((k) => waitsForTrusted(cfg, k)).length;
+  const on = KINDS.filter((k) => cfg.types[k] && !(IS_FIREFOX && KIND_INFO[k].trusted)).length - waiting;
   $('typeCount').textContent = t('n_types_on', on);
-  const hint = $('typeHint');
-  hint.hidden = !(cfg.types.presshold && !cfg.trustedInput && !IS_FIREFOX);
-  hint.textContent = t('hint_presshold');
+  $('typeHint').hidden = !(cfg.apiKey && waiting);
+  $('waitCount').textContent = t('n_types_waiting', waiting);
 }
 
 /** The one line of state under the host: what the button just said, else the last solve on this page. */
@@ -150,7 +150,7 @@ function render() {
     b.tabIndex = on ? 0 : -1;                       // one tab stop; the arrow keys move between the two
   });
   renderTypes();
-  $('siteRow').hidden = !host;
+  $('siteRow').hidden = !host || !cfg.apiKey;
   $('host').textContent = host;
   $('host').title = host;
   $('host').hidden = !host;
@@ -189,7 +189,6 @@ async function main() {
 
   $('enabled').addEventListener('change', (e) => update({ enabled: (e.target as HTMLInputElement).checked }));
   $('turnOn').addEventListener('click', () => update({ enabled: true }));
-  $('haveKey').addEventListener('click', () => { wantKeyField = true; render(); $('apiKey').focus(); });
   $('saveKey').addEventListener('click', async () => {
     const v = $<HTMLInputElement>('apiKey').value.trim();
     if (!v) return;
@@ -222,6 +221,8 @@ async function main() {
   });
   $('openOptions').addEventListener('click', () => { void chrome.runtime.openOptionsPage(); });
   $('manageTypes').addEventListener('click', () => { void chrome.tabs.create({ url: chrome.runtime.getURL('options.html#h-types') }); });
+  // shortcut: a browser that closes the panel for the permission question saves nothing; the next click does
+  $('enableTrusted').addEventListener('click', async () => { if (await enableTrusted()) { cfg = await load(); render(); } });
   $('moreLog').addEventListener('click', () => { logOpen = !logOpen; drawLog(); });
   $('solve').addEventListener('click', async () => {
     if (tab?.id === undefined) return;

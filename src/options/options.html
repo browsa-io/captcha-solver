@@ -28,6 +28,24 @@
       </div>
     </section>
 
+    <section aria-labelledby="h-mode">
+      <h2 id="h-mode" data-i18n="l_mode"></h2>
+      <fieldset class="radios">
+        <legend class="sr" data-i18n="l_mode"></legend>
+        <label class="mini" data-i18n-title="t_mode_auto"><input type="radio" name="mode" value="auto"><span data-i18n="mode_auto"></span></label>
+        <label class="mini" data-i18n-title="t_mode_manual"><input type="radio" name="mode" value="manual"><span data-i18n="mode_manual"></span></label>
+      </fieldset>
+    </section>
+
+    <section aria-labelledby="h-sites">
+      <h2 id="h-sites" data-i18n="o_sites"></h2>
+      <label class="field" id="skipField"><span data-i18n="o_skip"></span><textarea id="skip" rows="3" spellcheck="false" data-i18n-placeholder="ph_hosts"></textarea></label>
+      <label class="field" id="onlyField"><span data-i18n="o_only"></span><textarea id="only" rows="3" spellcheck="false" data-i18n-placeholder="ph_hosts"></textarea></label>
+    </section>
+
+    <details id="advanced">
+      <summary data-i18n="o_advanced"></summary>
+
     <section aria-labelledby="h-types">
       <h2 id="h-types" data-i18n="o_types"></h2>
       <p class="hint" data-i18n="o_types_hint"></p>
@@ -37,7 +55,7 @@
         <button type="button" class="ghost sm" id="allOff" data-i18n="a_all_off"></button>
       </div>
       <table class="grid" id="typeTable">
-        <thead><tr><th scope="col" data-i18n="o_col_type"></th><th scope="col" data-i18n="o_col_solve"></th><th scope="col" data-i18n="o_col_auto"></th><th scope="col" data-i18n="o_col_cost"></th></tr></thead>
+        <thead><tr><th scope="col" data-i18n="o_col_type"></th><th scope="col" data-i18n="o_col_solve"></th><th scope="col" data-i18n="o_col_cost"></th></tr></thead>
         <tbody id="typeRows"></tbody>
       </table>
       <details id="moreTypes">
@@ -47,15 +65,13 @@
       </details>
     </section>
 
-    <section aria-labelledby="h-sites">
-      <h2 id="h-sites" data-i18n="o_sites"></h2>
+    <section aria-labelledby="h-site-rules">
+      <h2 id="h-site-rules" data-i18n="o_site_rules"></h2>
       <fieldset class="radios">
         <legend class="sr" data-i18n="o_sites"></legend>
         <label class="mini"><input type="radio" name="siteMode" value="all"><span data-i18n="o_mode_all"></span></label>
         <label class="mini"><input type="radio" name="siteMode" value="allow"><span data-i18n="o_mode_allow"></span></label>
       </fieldset>
-      <label class="field" id="skipField"><span data-i18n="o_skip"></span><textarea id="skip" rows="3" spellcheck="false" data-i18n-placeholder="ph_hosts"></textarea></label>
-      <label class="field" id="onlyField"><span data-i18n="o_only"></span><textarea id="only" rows="3" spellcheck="false" data-i18n-placeholder="ph_hosts"></textarea></label>
       <label class="field"><span data-i18n="o_text_sites"></span><textarea id="textSites" rows="3" spellcheck="false" data-i18n-placeholder="ph_hosts"></textarea></label>
       <h3 data-i18n="o_custom"></h3>
       <p class="hint" data-i18n="o_custom_hint"></p>
@@ -120,6 +136,7 @@
         </tbody>
       </table>
     </section>
+    </details>
 
     <footer class="foot">
       <a class="privacy" href="privacy.html" target="_blank" data-i18n="a_privacy"></a>

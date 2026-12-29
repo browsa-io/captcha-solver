@@ -71,7 +71,7 @@ test('tagLinks: the panel and Options tag their own browsa.io links only', () =>
   assert.ok(oh.includes('https://github.com/browsa-io/captcha-solver'), 'the source link is not tagged');
 });
 
-test('first run: the panel leads with "Create a free account" (25 free solves, no card), "I have a key" second', () => {
+test('first run: the panel leads with "Create a free account" (25 free solves, no card) and an open key field', () => {
   const html = fs.readFileSync(path.join(root, 'src/popup/popup.html'), 'utf8');
   const en = JSON.parse(fs.readFileSync(path.join(root, 'src/_locales/en/messages.json'), 'utf8'));
   const { document } = new JSDOM(html).window;
@@ -83,9 +83,7 @@ test('first run: the panel leads with "Create a free account" (25 free solves, n
   assert.equal(first.getAttribute('aria-describedby'), 'onboardNote');
   assert.equal(second.id, 'onboardNote');
   assert.match(en[second.dataset.i18n].message, /^25 free solves, no card\./);
-  assert.equal(third.id, 'haveKey');
-  assert.equal(third.tagName, 'BUTTON');
-  assert.equal(en[third.dataset.i18n].message, 'I have a key');
+  assert.equal(third, undefined, 'no "I have a key" step: the key field is open');
 });
 
 test('the built package: the version in the code is the manifest version, the header and tags are in it', () => {

@@ -30,12 +30,12 @@ const shot = async (d, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: 
 
 /** Settings straight into the extension's storage, from one of its own pages (what Options does, without the clicks). */
 async function conf(d, over = {}) {
-  await d.goto(d.ext('options.html'));
+  await d.goto(d.ext('options.html#advanced'));
   await d.js(async (c) => { await chrome.storage.local.set({ config: c }); }, { apiBase: api.base, apiKey: KEY, textSites: ['test'], retries: 0, types: { text: true }, ...over });   // (picture text switched on: Options, "Not ready yet")
   await sleep(400);
 }
 async function config(d) {
-  await d.goto(d.ext('options.html'));
+  await d.goto(d.ext('options.html#advanced'));
   // in Firefox a read right after the page opens now and then comes back empty: ask until the settings are there
   return d.until(async () => (await chrome.storage.local.get('config')).config, [], 5000, 'the saved settings');
 }
@@ -45,6 +45,7 @@ async function rows(d) {
   await sleep(500);
   return d.js(() => Array.from(document.querySelectorAll('#log li')).map((li) => li.textContent.replace(/\s+/g, ' ').trim()));
 }
+const choose = (d, type, mode) => d.js(([k, m]) => { const s = document.querySelector(`tr[data-type=${k}] select`); s.value = m; s.dispatchEvent(new Event('change', { bubbles: true })); }, [type, mode]);
 const trace = (...a) => { if (process.env.E2E_TRACE) console.error(new Date().toISOString().slice(11, 23), ...a); };
 const open = (d, host, page = 'text-basic.html') => { trace('open', host, page); return d.goto(`http://${host}/${page}?token=${MARK}-URL`); };
 const solved = async (d, sel) => {
@@ -67,7 +68,7 @@ test(`${BROWSER}: first run, from install to a solved captcha the site accepts, 
     assert.equal((await d.pages()).length, 2, 'one new tab, the welcome page');
     // (the test network refuses browsa.io, so the tab shows an error page: its address is read through the tabs API)
     const welcome = TAGGED('https://browsa.io/extension?from=install', 'welcome');
-    await d.goto(d.ext('options.html'));
+    await d.goto(d.ext('options.html#advanced'));
     const tabUrls = await d.js(async () => (await chrome.tabs.query({})).map((x) => x.pendingUrl || x.url || ''));
     assert.ok(tabUrls.includes(welcome), `the welcome tab says it came from the extension (tabs: ${tabUrls.join(', ')})`);
 
@@ -80,7 +81,7 @@ test(`${BROWSER}: first run, from install to a solved captcha the site accepts, 
     await sleep(500);
     assert.equal(await d.js(() => document.getElementById('onboard').hidden), false);
     // first run leads with the account (the free solves, no card), the key field second
-    assert.match(await d.text('#onboard'), /^Create a free account\s*25 free solves, no card\..*I have a key$/);
+    assert.match(await d.text('#onboard'), /^Create a free account\s*25 free solves, no card\./);
     assert.equal(await d.js(() => document.getElementById('getKey').href), TAGGED('https://app.browsa.io/signup', 'popup'));
     assert.equal(await d.js(() => document.querySelector('#onboard a, #onboard button')?.id), 'getKey', 'the account link comes first');
     assert.equal(await d.js(() => document.querySelector('.foot a[href*="browsa.io"]').href), TAGGED('https://browsa.io/extension', 'popup'));
@@ -90,28 +91,27 @@ test(`${BROWSER}: first run, from install to a solved captcha the site accepts, 
     await shot(d, '1-no-key');
 
     // the server address (Options), then the key (panel): the trial that is left shows at once
-    await d.goto(d.ext('options.html'));
+    await d.goto(d.ext('options.html#advanced'));
     await d.fill('#apiBase', api.base);
     await d.key('Tab');
     await d.until(async () => (await chrome.storage.local.get('config')).config?.apiBase?.startsWith('http://127.0.0.1'), [], 5000, 'the server saved');
     await d.goto(d.ext('popup.html'));
-    await d.click('#haveKey');
     await d.fill('#apiKey', KEY);
     await d.click('#saveKey');
     await d.until(() => document.getElementById('balance').textContent === '21 of 25 free solves left', [], 8000, 'the trial line');
-    assert.match(await d.js(() => document.getElementById('balance').title), /100 credits.*10 a day/);
+    assert.match(await d.js(() => document.getElementById('balance').title), /\$10 .*10 a day/);
     await shot(d, '2-key-saved-trial');
 
     // picture text is on for a new install (listed in both browsers)
-    await d.goto(d.ext('options.html'));
-    assert.equal(await d.js(() => document.querySelector('#typeRows tr[data-type=text] input[data-field=types]').checked), true);
+    await d.goto(d.ext('options.html#advanced'));
+    assert.equal(await d.js(() => document.querySelector('#typeRows tr[data-type=text] select').value), 'on');
 
     // a picture captcha on a new site: asked first, nothing sent
     await open(d, 'a.test');
     await sleep(3500);
     assert.equal(tasks(), 0, 'a picture captcha is not sent before the person says yes for the site');
     assert.match((await rows(d))[0], /Paused.*Solve picture captchas on this site\?/);
-    await d.goto(d.ext('options.html'));
+    await d.goto(d.ext('options.html#advanced'));
     await d.fill('#textSites', 'test');
     await d.key('Tab');
     await sleep(500);
@@ -128,12 +128,12 @@ test(`${BROWSER}: first run, from install to a solved captcha the site accepts, 
 
     // the panel: what it cost (the API's number), what is left, and the one-click report
     const r = await rows(d);
-    assert.match(r[0], /Image text · a\.test.*Answer typed.*0\.004 credits\..*That was wrong/);
+    assert.match(r[0], /Image text · a\.test.*Answer typed.*\$0\.0004\..*Ask for a refund/);
     await d.until(() => document.getElementById('balance').textContent === '20 of 25 free solves left', [], 8000, 'the trial count after a solve');
     await shot(d, '4-panel-after-solve');
     await d.click('#log li button.wrong');
     await d.until(() => /Reported\./.test(document.querySelector('#log li').textContent), [], 8000, 'the report answer');
-    assert.match(await d.text('#log li'), /Reported\. Recorded\. 0\.004 credits were given back for this solve\./, "the API's own answer is shown");
+    assert.match(await d.text('#log li'), /Reported\. Refunded \$0\.0004\./, 'the refund, in dollars');
     assert.equal(await d.js(() => document.querySelectorAll('#log li button.wrong').length), 0, 'one report per solve');
     assert.equal(api.state.reports.length, 1);
     await shot(d, '5-panel-reported');
@@ -195,7 +195,7 @@ test(`${BROWSER}: every failure says what happened and what to do, in words`, as
       assert.doesNotMatch(await d.text('#balance'), /Key refused/, `${name}: the key itself is fine`);
       await sleep(300);
       if (answer !== 'drop') assert.equal(tasks(), made, `${name}: not tried again (retries are 0 here)`);
-      if (name === 'out of credits') { await shot(d, '6-out-of-credits'); await d.goto(d.ext('options.html')); await d.click('#changeKey'); await d.fill('#newKey', KEY + 'b'); await d.click('#saveNewKey'); await sleep(600); }
+      if (name === 'out of credits') { await shot(d, '6-out-of-credits'); await d.goto(d.ext('options.html#advanced')); await d.click('#changeKey'); await d.fill('#newKey', KEY + 'b'); await d.click('#saveNewKey'); await sleep(600); }
     }
 
     // the free trial is used up: said once with the fix, the header says so, and no further call is made
@@ -218,7 +218,7 @@ test(`${BROWSER}: every failure says what happened and what to do, in words`, as
     api.state.trial = null;
 
     // a key the API refuses: red in the header, the fix, Solve disabled, nothing sent for a captcha
-    await d.goto(d.ext('options.html'));
+    await d.goto(d.ext('options.html#advanced'));
     await d.click('#changeKey');
     await d.fill('#newKey', 'not-a-key');
     await d.click('#saveNewKey');
@@ -323,7 +323,7 @@ test(`${BROWSER}: settings do what they say`, async () => {
     assert.equal(tasks(), before, 'the detector alone does not find this one');
     const menu = async (cmd) => {                        // what a click on the menu entry does (background -> the frame)
       await d.tab(1);
-      await d.goto(d.ext('options.html'));
+      await d.goto(d.ext('options.html#advanced'));
       await d.js(async (c) => { const all = await chrome.tabs.query({}); const tab = all.find((x) => /m1\.test/.test(x.url || '')); await chrome.tabs.sendMessage(tab.id, { cmd: c }, { frameId: 0 }); }, cmd);
       await d.tab(0);
     };
@@ -344,7 +344,7 @@ test(`${BROWSER}: settings do what they say`, async () => {
     await solved(d);
     assert.equal(tasks(), before + 2);
     await d.tab(0);
-    await d.goto(d.ext('options.html'));
+    await d.goto(d.ext('options.html#advanced'));
     await d.click('#custom button');
     await sleep(500);
     assert.equal((await config(d)).custom['m1.test'], undefined, 'Remove forgets the site');
@@ -354,20 +354,20 @@ test(`${BROWSER}: settings do what they say`, async () => {
 test(`${BROWSER}: the Options page (each control saves, numbers stay in range, export and import)`, async () => {
   await session(async (d) => {
     await conf(d, { textSites: [] });
-    await d.goto(d.ext('options.html'));
-    assert.equal(await d.js(() => document.querySelectorAll('#typeRows tr').length), await d.js(() => document.querySelectorAll('#typeRows input[data-field=types]').length));
+    await d.goto(d.ext('options.html#advanced'));
+    assert.equal(await d.js(() => document.querySelectorAll('#typeRows tr').length), await d.js(() => document.querySelectorAll('#typeRows select').length));
     assert.ok(await d.js(() => document.querySelectorAll('#typeRows tr').length) >= (BROWSER === 'firefox' ? 2 : 4));
     await d.click('#moreTypes summary');                  // the types that are not ready yet (in Firefox reCAPTCHA is one of them)
-    assert.ok(await d.js(() => document.querySelectorAll('#unlistedRows tr').length) >= 2, 'the types that are not ready are there to try');
-    // per type: "Solve" and "By itself" are two switches; by itself is greyed when the type is off
-    await d.click('tr[data-type=geetest] input[data-field=autoTypes]');
+    assert.ok(await d.js(() => document.querySelectorAll('#unlistedRows tr').length) >= 1, 'the types that are not ready are there to try');
+    // per type: one choice over the two stored switches (on / ask / off)
+    await choose(d, 'geetest', 'ask');
     await sleep(400);
     let c = await config(d);
     assert.equal(c.autoTypes.geetest, false);
     assert.equal(c.types.geetest, true);
-    await d.click('tr[data-type=altcha] input[data-field=types]');
+    await choose(d, 'altcha', 'off');
     await sleep(400);
-    assert.equal(await d.js(() => document.querySelector('tr[data-type=altcha] input[data-field=autoTypes]').disabled), true);
+    await d.goto(d.ext('options.html#advanced'));
     await d.fill('#retries', '9');
     await d.key('Tab');
     await d.until(() => !document.getElementById('retryDelay').disabled, [], 4000, 'the delay field (it is greyed while tries are 0)');
@@ -401,7 +401,7 @@ test(`${BROWSER}: the Options page (each control saves, numbers stay in range, e
 
     // export: a file without the key unless asked; import: checked, the key kept
     const exported = async (withKey) => {
-      await d.goto(d.ext('options.html'));
+      await d.goto(d.ext('options.html#advanced'));
       if (withKey) await d.click('#exportKey');
       await d.js(() => { window.__out = null; const real = URL.createObjectURL.bind(URL); URL.createObjectURL = (b) => { b.text().then((t) => { window.__out = t; }); return real(b); }; });
       await d.click('#export');
@@ -416,7 +416,7 @@ test(`${BROWSER}: the Options page (each control saves, numbers stay in range, e
     const good = path.join(dir, 'settings.json'), bad = path.join(dir, 'bad.json');
     fs.writeFileSync(good, JSON.stringify({ ...plain, retries: 2, skip: ['Bank.example'], siteMode: 'all', button: 'off', nonsense: true }));
     fs.writeFileSync(bad, '{"hello": "world"}');
-    await d.goto(d.ext('options.html'));
+    await d.goto(d.ext('options.html#advanced'));
     // the page wires its controls after it has read the settings: a file handed over before that is not seen, so it
     // is handed over again, and a miss says what the page did answer
     const handed = async (file, want) => {

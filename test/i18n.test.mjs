@@ -21,6 +21,7 @@ for (const m of src.matchAll(/__MSG_([a-z0-9_]+)__/g)) used.add(m[1]);
 // keys picked by name at run time: reasons (r_<reason>), verdict labels, link and button labels, server problems
 for (const m of src.matchAll(/'((?:a|v|o|l|server)_[a-z0-9_]+)'/g)) used.add(m[1]);
 for (const k of Object.keys(en)) if (k.startsWith('r_')) used.add(k);
+for (const m of ['on', 'ask', 'off']) used.add(`mode_${m}`);
 
 test('every key that is asked for has English text', () => {
   const missing = [...used].filter((k) => !en[k]);
