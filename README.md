@@ -1,32 +1,38 @@
 # Browsa Captcha Solver
 
-A browser extension that solves the captcha in front of you with human-like input, using your Browsa API key.
+**A browser extension (Chrome and Firefox) that solves the captcha in front of you with human-like input, using your Browsa API key.**
 
 [![ci](https://github.com/browsa-io/captcha-solver/actions/workflows/ci.yml/badge.svg)](https://github.com/browsa-io/captcha-solver/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-This repository is the extension's full source (Manifest V3, Chrome and Firefox from one codebase). The solving
-service it calls, Browsa's captcha API, is not part of it.
+This repository is the extension's full source (Manifest V3, one codebase for Chrome and Firefox). The solving service it calls, Browsa's captcha API, is not part of it. More at [browsa.io/extension](https://browsa.io/extension).
 
-## Install
+## Quick start (30 seconds)
 
-- **Chrome** (also Brave, Edge and Opera):
-  [Chrome Web Store](https://chromewebstore.google.com/detail/browsa-captcha-solver/plmcdhefocmbmnoccgoghbnidepemhdk)
-- **Firefox** (140 or later): pending Mozilla review. It will be at
-  [addons.mozilla.org/firefox/addon/browsa-captcha-solver](https://addons.mozilla.org/firefox/addon/browsa-captcha-solver/)
-  once approved. Until then you can [build it from source](#build-from-source).
+1. **Install.** Chrome (also Brave, Edge and Opera): [Chrome Web Store](https://chromewebstore.google.com/detail/browsa-captcha-solver/plmcdhefocmbmnoccgoghbnidepemhdk). Firefox 140 or later: pending Mozilla review, so for now [build it from source](#build-from-source).
+2. **Get a key.** Sign up at [app.browsa.io/signup](https://app.browsa.io/signup) (a new account gets 25 free solves to try it), open **API keys** in the dashboard and create one.
+3. **Paste it.** Click the extension's icon, paste the key, **Save**. Open a page with a captcha: it is solved, or press **Solve** (Alt+Shift+S).
 
 The stores may still serve an earlier version than this source; `package.json` has the version built here.
 
-## Get a key
+## Why use it
 
-1. Sign up at [app.browsa.io/signup](https://app.browsa.io/signup). A new account gets 25 free solves to try it.
-2. In the dashboard, open **API keys** and create a key.
-3. Click the extension's icon, paste the key, **Save**.
+- **It solves a lot of kinds.** 44 captcha types are on for a new install in Chrome and 36 in Firefox, from reCAPTCHA and hCaptcha to GeeTest, Arkose, Turnstile and press and hold. A type is on only after at least 15 attempts through the extension with at least 9 in 10 accepted by the provider's or the site's own server.
+- **Numbers, not claims.** Measured results are below and in the [CHANGELOG](CHANGELOG.md), with the misses and the kinds that are off.
+- **Little leaves your browser.** A solve sends the captcha's own picture and question, the site's host name (never the full address) and your key. No cookies, page text, form contents or history. See [What is sent](#what-is-sent-and-when).
+- **Checked before anything is spent.** reCAPTCHA, hCaptcha and DataDome are solved automatically only when the widget's frame comes from the provider's own address. On a page with no supported captcha it does nothing.
+- **No remote code.** Everything that runs is in the package, and you can [rebuild it and compare hashes](#reproducible-build) against the store's.
+- **Works in automation.** An unpacked build takes its settings from a file for Puppeteer, Playwright and Selenium: [Automation](#automation-puppeteer-playwright-selenium).
 
-Each answer the service gives uses Browsa credits (a picture puzzle can take several answers); an answer it cannot
-give is free. The panel shows what each captcha was charged and what is left, and one click on "Ask for a refund"
-reports the last answer of a solve a site refused (Browsa decides about refunds).
+You pay in Browsa credits for each answer the service gives (a picture puzzle can take several); an answer it cannot give is free. The panel shows what each captcha was charged and what is left, and **Ask for a refund** reports the last answer of a solve a site refused (Browsa decides about refunds).
+
+## Limits
+
+- It needs a Browsa key. It is not a free or offline solver.
+- Not supported yet: Cloudflare's check page. A type below the bar ships switched off (Options, "Not ready yet"). Firefox has 36 types on, Chrome 44.
+- Cutcaptcha, DataDome's slider, Turnstile and press and hold need **Trusted input** (Chrome only, off by default; Chrome shows a bar while it is attached). Press and hold is not supported in Firefox, and a store may refuse it on an address it already distrusts.
+- Results were measured on a home connection with a fresh profile per attempt, which is a friendly case. Yours depend on your connection and on each site's settings.
+- Use it only where you are allowed to. Following a site's terms is your job.
 
 ## Settings
 
@@ -44,75 +50,18 @@ never start by themselves.
 
 ## What it solves today
 
-A type is on only after at least 15 attempts through the extension with at least 9 in 10 answers accepted by the
-provider's or the site's own server (Chrome; Firefox gets a 5-attempt check per type on top). Below that bar a type
-ships switched off (Options, "Not ready yet") with its number here.
+**A pass counts only when the provider's or the site's own server accepts the answer** (for example Google's demo saying "Verification Success", a demo page whose server validates the GeeTest or Yidun result, ALTCHA's proof checked on the server). Ticking a box or dragging a slider is not counted.
 
-### New in 0.4.0 and 0.4.1: captchas with no provider, on your right-click only (measured 9 and 10 Dec 2026)
-
-These have no provider whose frame or script could be recognised, so the extension never looks for them by itself:
-right-click the captcha and choose **Browsa Solver: solve this captcha**. It fills the answer or plays the captcha's
-own interaction (clicks, one drag, keys); it never presses the site's submit button. A kind is on once it passed at
-least 8 of 10 attempts on Browsa's own test page, where the page's server knows the answer.
-
-| Kind | Browsa's own test page: accepted | median | On in |
-|---|---|---|---|
-| Slider puzzle (drag the piece into its gap) | Chrome 10 of 10, Firefox 14 of 14 on Browsa's own test page | 6.7 s, 7.0 s | Chrome and Firefox |
-| Click in order (the page's instruction names the items) | Chrome 10 of 10, Firefox 10 of 10 on Browsa's own test page | 9.9 s, 8.8 s | Chrome and Firefox |
-| Audio digits (a clip of spoken digits) | Chrome 9 of 10, Firefox 8 of 10 on Browsa's own test page | 8.6 s, 8.8 s | Chrome and Firefox |
-| Question in words ("If tomorrow is Saturday, ...") | not measured (no test page yet) | - | off (experimental) |
-
-The same entry on a picture of text with its answer field next to it uses the image-text solver (listed below):
-
-| Picture of text | Browsa's own test page: accepted | median |
+| Type | Chrome | Firefox |
 |---|---|---|
-| Latin letters | 10 of 10 on Browsa's own test page | 8.0 s |
-| Cyrillic letters | 8 of 10 on Browsa's own test page | 8.5 s |
-| Chinese characters | 9 of 10 on Browsa's own test page | 7.6 s |
-| Digits | 10 of 10 on Browsa's own test page | 8.2 s |
-| An arithmetic sum ("5×5=") | 7 of 8 on Browsa's own test page, through the live service (9 Dec 2026) | - |
-
-The median is from page load to the answer being in place, including the test's own 3 s of waiting. Each of these
-answers used 0.01 credits. The slider was measured against a copy of the captcha service's slider code (image
-arithmetic, no model); the rest went through the live service. Not solved: a picture to turn upright, which the
-captcha service has no task for.
-
-### New in 0.3.0 (measured 22 Nov 2026, store package, live service)
-
-| Type | Chrome: accepted | median | credits per answer | Firefox (5 attempts) | On in |
-|---|---|---|---|---|---|
-| GeeTest v4 IconCrush | 16 of 16 | 14.6 s | 0.008 | 15 of 15, 11.9 s (10 Dec 2026, 0.4.2) | Chrome and Firefox |
-| GeeTest v4 gobang | 16 of 16 | 15.2 s | 0.008 | 14 of 15, 12.1 s (the same) | Chrome and Firefox |
-| GeeTest v4 nine photos | 16 of 16 | 18.6 s | 0.01 | 15 of 15, 15.2 s (the same) | Chrome and Firefox |
-| GeeTest v4 matching shape | 16 of 16 | 17.1 s | 0.01 | 15 of 15, 15.4 s (the same) | Chrome and Firefox |
-| Tencent slide | 16 of 16 | 24.2 s | 0.008 | 6 of 6, 25.8 s (10 Dec 2026, 0.4.1) | Chrome and Firefox |
-| Tencent click in order | 16 of 16 | 33.9 s | 0.012 | 5 of 5, 29.9 s (10 Dec 2026, 0.4.1) | Chrome and Firefox |
-| NetEase Yidun slide | 15 of 15 | 12.4 s | 0.008 | 5 of 5 | Chrome and Firefox |
-| NetEase Yidun swap two tiles | 14 of 15 | 20 s | 0.011 | 5 of 5 | Chrome and Firefox |
-| NetEase Yidun icons in order | 15 of 15 | 20 s | 0.015 | 5 of 5 | Chrome and Firefox |
-| Dingxiang rotate | 15 of 16 | 30.9 s | 0.008 | 5 of 5 | Chrome and Firefox |
-| MTCaptcha | 15 of 15 | 12.5 s | 0.011 | 5 of 5 | Chrome and Firefox |
-| Cutcaptcha jigsaw | 14 of 15 | - | 0.008 | not available (needs Trusted input) | Chrome, with Trusted input |
-
-Each was also checked in a windowed Chrome (4 to 6 attempts each, all passed after one GeeTest gobang fix). A final
-pass on the finished build, one attempt per listed type, was 16 of 17 (the miss: reCAPTCHA v2, where Google gave this
-connection long picture rounds).
-
-### From 0.2.0 (measured 21 and 22 Nov 2026)
-
-| Type | Chrome: accepted | median | Firefox: accepted | median | On in |
-|---|---|---|---|---|---|
-| reCAPTCHA v2 (checkbox) | 31 of 33 | 14.5 s | 11 of 13 (driven Firefox) | 56.6 s | Chrome |
-| GeeTest v3 slide | 15 of 15 | 12 s | 15 of 15 | 12.2 s | Chrome and Firefox |
-| GeeTest v4 slide | 15 of 15 | 16.5 s | 15 of 15 | 16.6 s | Chrome and Firefox |
-| Image text | 14 of 15 | 9.4 s | 15 of 15 | 9.4 s | Chrome and Firefox |
-| AWS WAF captcha | 26 of 26 | 16 s | no puzzle shown in 15 visits | - | Chrome |
-| ALTCHA | 30 of 30 | 4.3 s | 15 of 15 | 4.6 s | Chrome and Firefox (free) |
-
-**A pass counts only when the provider's or the site's own server accepts the answer** (for example Google's demo
-saying "Verification Success", a demo page whose server validates the GeeTest or Yidun result, ALTCHA's proof checked
-on the server). Ticking a box or dragging a slider is not counted. Measured on a home connection with a fresh profile
-per attempt, which is a friendly case; your results depend on your connection and on each site's settings.
+| reCAPTCHA v2 (checkbox) | 31 of 33, median 14.5 s | 11 of 13, median 56.6 s (21-22 Nov); pictures 16 of 16 in 0.6.3, below |
+| hCaptcha | 18 of 18, median 17.4 s | 16 of 16, median 16 s |
+| Cloudflare Turnstile (Trusted input) | 15 of 15 clicks, median 5.6 s | Chrome only |
+| GeeTest v3 slide | 15 of 15, median 12 s | 15 of 15, median 12.2 s |
+| AWS WAF captcha | 26 of 26, median 16 s | no puzzle shown in 15 visits |
+| ALTCHA | 30 of 30, median 4.3 s | 15 of 15, median 4.6 s |
+| Arkose, two games on its demo | 16 of 16 each, medians 23.3 s and 15.9 s | 15 of 16, median 29 s (0.6.3, below) |
+| Press and hold (Trusted input) | 16 of 16, median 26 s on a trusted home connection | not supported |
 
 ### New in 0.6.3 (measured 27-28 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
 
@@ -133,84 +82,7 @@ On for a new install in Chrome unless noted. Counted on the widget's own pass st
 
 44 types are on for a new install in Chrome, 36 in Firefox (counted as the popup counts them). Press & hold works on a normal home connection; a store may refuse it on an address it already distrusts. Not supported yet: Cloudflare's check page.
 
-### New in 0.6.2 (measured 27 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
-
-| Type | Accepted | median | On in |
-|---|---|---|---|
-| Private Captcha | 16 of 16 | 31.4 s | Chrome |
-| TrustCaptcha | 16 of 16 | 6.4 s | Chrome |
-| captcha.eu (widget mode) | 16 of 16 | 6.0 s | Chrome |
-| Shumei slide to the end | 16 of 16 | 7.7 s | Chrome |
-| Dingxiang slider puzzle (uses credits) | 16 of 16 | 31.7 s | Chrome |
-| Prosopo Procaptcha (needs Trusted input; measured 26 Dec 2026) | 15 of 16 | n/a | Chrome |
-
-Counted on the widget's own pass state, 0 wrong verdicts in every batch. These five are not measured in Firefox and stay
-off there. 36 types are on for a new install in Chrome, 23 in Firefox. Not supported yet: IconCaptcha (0 of 4), GeeTest
-word, DataDome, press and hold, Cloudflare's check page.
-
-### New in 0.6.1 (measured 25 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
-
-| Type | Accepted | median | On in |
-|---|---|---|---|
-| Arkose, two games on Arkose's own demo | 16 of 16 each | 23.3 s, 15.9 s | Chrome |
-| GeeTest v4 phrase | 16 of 16 | 28 s | Chrome |
-| Yandex SmartCaptcha (text task) | Firefox 16 of 16 | 21.3 s | Chrome and Firefox |
-| CaptchaFox | Firefox 16 of 16 | 9.5 s | Chrome and Firefox |
-| GeeTest v4 icons in order | Firefox 15 of 16 | 34 s | Chrome and Firefox |
-
-Counted on the widget's own pass state or the vendor's server verdict, 0 wrong verdicts in every batch. 30 types are on
-for a new install in Chrome, 23 in Firefox. Not supported yet: GeeTest word, DataDome, press and hold, Prosopo,
-Cloudflare's check page.
-
-### New in 0.6.0 (measured 24 and 25 Dec 2026, headless, live service, each vendor's own page; nothing submitted)
-
-| Type | Accepted | median | On in |
-|---|---|---|---|
-| GeeTest v4 as a pop-up (no verify button) | 16 of 16 (button mode 3 of 3) | | Chrome and Firefox |
-| Shumei slide | Chrome 16 of 16, Firefox 15 of 16 | 18 s, 12.5 s | Chrome and Firefox |
-| Lemin | Chrome 16 of 16, Firefox 15 of 16 | 14.9 s | Chrome and Firefox |
-| ARCaptcha | Chrome 16 of 16, Firefox 15 of 16 | 46.7 s | Chrome and Firefox |
-| Friendly Captcha (v1 and v2, no credits) | Chrome 15 of 16, Firefox 16 of 16 | 3.8 s, about 8 s | Chrome and Firefox |
-| hCaptcha | Firefox 16 of 16 (Chrome 18 of 18, 0.5.0) | 16 s | Chrome and Firefox |
-| Yandex SmartCaptcha (text task) | 16 of 16 | 29 s | Chrome |
-| Cloudflare Turnstile (needs Trusted input) | 15 of 15 clicks | 5.6 s | Chrome |
-| CaptchaFox | 16 of 16 | 10.5 s | Chrome |
-
-Counted on the widget's own pass state, 0 wrong verdicts in every batch. hCaptcha's moving-letters puzzle and prompts in
-other languages are handled too. 28 types were on for a new install in Chrome and 20 in Firefox in 0.6.0. Built and off, not
-supported: DataDome's slider (0 of 8 accepted), Prosopo, Cloudflare's check page, Press & hold (the site refuses the
-completed hold from a headless browser).
-
-### New in 0.5.0 (measured 22 Dec 2026, Chrome headless, live service, vendors' own demos; no demo form pressed)
-
-| Type | Chrome: accepted | median | credits per answer | On in |
-|---|---|---|---|---|
-| hCaptcha | 18 of 18 | 17.4 s | 0.033 | Chrome |
-| reCAPTCHA audio fallback (measured audio first) | 15 of 15 | 16.2 s | 0.01 | Chrome |
-| GeeTest v4 icons in order | 15 of 15 | 31.6 s | 0.015 | Chrome |
-
-Counted on the widget's own pass state. Not listed: CyberSiARA (14 of 14, but the letters showed in 14 of 52 visits:
-under 15 attempts), reCAPTCHA Enterprise v2 (12 of 15, under 9 in 10), Press & hold (needs Trusted input: not run).
-DataDome's slider is built and off (see 0.6.0 above).
-
-### Off in 0.3.0, with their numbers (hCaptcha, the reCAPTCHA audio fallback and GeeTest v4 icons are on in Chrome since 0.5.0)
-
-- **hCaptcha**: 14 of 15 in a headless Chrome through the live service, but worse in a normal window (4 of 5 in one
-  setup, 0 of 3 in another): hCaptcha shows a window mostly scene puzzles that the service does not answer. Off until
-  it passes in a normal window.
-- **reCAPTCHA audio challenge** (a fallback after picture rounds): 12 of 12 answers accepted, but Google showed a
-  challenge in only 12 of 27 visits, so 15 attempts were not reached. Off.
-- **GeeTest v4 icons**: 14 of 16, under 9 in 10. Off.
-- **CyberSiARA**: 14 of 14 accepted, but the letters appeared in only 14 of 30 visits. Off.
-- **Press & hold**: the check did not appear in 6 visits. Off.
-- **Cloudflare Turnstile (on in Chrome since 0.6.0, with Trusted input) and Cloudflare's check page (off)**: in a person's own Chrome they pass by themselves (14 of 15
-  visits), so there is nothing for the extension to do. Off. A click made from page events is ignored by the checkbox,
-  so these two need Trusted input (Chrome); a pass through the extension could not be measured, because Cloudflare
-  refuses a browser driven by a test tool after the click.
-- **reCAPTCHA v3**: a score only, nothing to solve on the page.
-- **Firefox**: reCAPTCHA (9 of 11, then 1 of 4 in a traced run, both on 10 Dec 2026; Chrome the same day 5 of 8, so Google was
-  serving long picture rounds to this connection in both; under the bar) and AWS WAF are off for a new install (see the tables);
-  Trusted input does not exist in Firefox, so Cutcaptcha and Press & hold are Chrome only.
+Per-type numbers for every other type (GeeTest v4, Tencent, NetEase, Dingxiang, MTCaptcha, Cutcaptcha, Shumei, Lemin, ARCaptcha, Friendly Captcha, Yandex, CaptchaFox, Private Captcha, TrustCaptcha, captcha.eu, Prosopo and the right-click kinds), each with its attempts and median, and every type that was measured and left off, are in [CHANGELOG.md](CHANGELOG.md), version by version.
 
 ## How it works
 
