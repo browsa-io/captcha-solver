@@ -41,7 +41,8 @@ function typeRow(k: Kind): HTMLTableRowElement {
     g.classList.add('mark');
     g.append(img);
   } else {
-    g.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[KIND_INFO[k].glyph]}</svg>`;
+    // parsed, not assigned as HTML: the glyphs are our own fixed strings, and Firefox's validator flags innerHTML
+    g.append(document.importNode(new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[KIND_INFO[k].glyph]}</svg>`, 'image/svg+xml').documentElement, true));
   }
   name.prepend(g);
   const na = IS_FIREFOX && !!KIND_INFO[k].trusted;
